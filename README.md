@@ -14,38 +14,6 @@ pnpm dev
 bun dev
 ```
 
-.
-├── .next/
-├── app/
-│ ├── (auth)/
-│ │ ├── login/
-│ │ │ └── page.tsx
-│ │ └── register/
-│ │ └── page.tsx
-│ ├── api/
-│ ├── components/
-│ │ ├── Footer.tsx
-│ │ └── Header.tsx
-│ ├── global.css
-│ ├── page.tsx
-│ └── layout.tsx
-├── backend/
-│ └── lib/
-│ └── prisma.ts
-├── node_modules/
-├── prisma/
-│ ├── migrations/
-│ └── schema.prisma
-├── public/
-├── .env
-├── .gitignore
-├── eslint.config.mjs
-├── next.config.ts
-├── package.json
-├── prisma7.config.ts
-├── README.md
-└── tsconfig.json
-
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
