@@ -1,9 +1,10 @@
+import { v1SharedVariables } from "./Assets/sharedVariables";
 
 
 export default function Home() {
   return (
     <div>
-      <h1 className="text-4xl font-semibold">
+      <h1 style={{ ...v1SharedVariables.typography.typeScale.display }}>
         Welcome to LeaseLoop!
       </h1>
       <p>

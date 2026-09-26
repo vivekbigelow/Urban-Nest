@@ -1,4 +1,4 @@
-const v1SharedVariables = {
+export const v1SharedVariables = {
     // ── Brand Identity ──
     brand: {
         name: "Urban Nest",
