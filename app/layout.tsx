@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import Header from "@/components/header";
-import Footer from "@/components/footer";
-
+import Header from "@/app/components/Header";
+import Footer from "@/app/components/Footer";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -16,7 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "LeaseLoop",
+  title: "Urban Nest",
   description: "An apartment subletting service.",
 };
 
@@ -29,16 +28,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <div className="min-h-dvh bg-zinc-200 text-zinc-950">
           <div className="mx-auto flex min-h-dvh w-full max-w[1100px] flex-col border-x border-zinc-300 bg-white">
-
-          <Header />
-          <main className="px-4 py-8">
-            {children}
-          </main>
-          
+            <Header />
+            <main className="px-4 py-8">{children}</main>
           </div>
           <Footer />
         </div>
-        </body>
+      </body>
     </html>
   );
 }
