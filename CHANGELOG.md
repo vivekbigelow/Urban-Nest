@@ -2,4 +2,4 @@
 
 ## [0.0.0]
 
-### SCRUM-8: Create Login Page UI
+SCRUM-8: Create Login Page UI
