@@ -1,6 +1,5 @@
 import { v1SharedVariables } from "./Assets/sharedVariables";
 
-
 export default function Home() {
   return (
     <div>
