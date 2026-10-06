@@ -1,14 +1,6 @@
-import bcrypt from "bcrypt";
 import { prisma } from "@/backend/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
-
-// Utility function
-async function verifyPassword(
-  password: string,
-  hash: string,
-): Promise<boolean> {
-  return bcrypt.compare(password, hash);
-}
+import { verifyPassword } from "@/backend/lib/auth";
 
 export async function POST(request: NextRequest) {
   try {

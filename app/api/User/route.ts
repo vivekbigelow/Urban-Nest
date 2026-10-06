@@ -1,121 +1,121 @@
 import { prisma } from "@/backend/lib/prisma";
 import { z } from "zod";
-import bcrypt from "bcrypt";
+import { hashPassword } from "@/backend/lib/auth";
 
 const createUserSchema = z.object({
-    firstName: z
-        .string()
-        .min(2, "User first name must contain at least 2 characters.")
-        .max(30, "User first name must contain no more than 30 characters."),
+  firstName: z
+    .string()
+    .min(2, "User first name must contain at least 2 characters.")
+    .max(30, "User first name must contain no more than 30 characters."),
 
-    lastName: z
-        .string()
-        .min(2, "User last name must contain at least 2 characters.")
-        .max(30, "User last name must contain no more than 30 characters."),
+  lastName: z
+    .string()
+    .min(2, "User last name must contain at least 2 characters.")
+    .max(30, "User last name must contain no more than 30 characters."),
 
-    username: z
-        .string()
-        .min(9, "Username must be more than 8 characters.")
-        .max(19, "Username must contain fewer than 20 characters."),
+  username: z
+    .string()
+    .min(9, "Username must be more than 8 characters.")
+    .max(19, "Username must contain fewer than 20 characters."),
 
-    password: z
-        .string()
-        .min(9, "Password must contain more than 8 characters.")
-        .max(199, "Password cannot contain more than 199 characters.")
-        .regex(
-            /[^A-Za-z0-9]/,
-            "Password must contain at least one special symbol.",
-        ),
+  password: z
+    .string()
+    .min(9, "Password must contain more than 8 characters.")
+    .max(199, "Password cannot contain more than 199 characters.")
+    .regex(
+      /[^A-Za-z0-9]/,
+      "Password must contain at least one special symbol.",
+    ),
 
-    email: z.email("Email address must be a valid email."),
+  email: z.email("Email address must be a valid email."),
 });
 
 export async function POST(request: Request) {
-    const body = await request.json();
+  const body = await request.json();
 
-    const validationResult = createUserSchema.safeParse(body);
+  const validationResult = createUserSchema.safeParse(body);
 
-    if (!validationResult.success) {
-        const errors = z.flattenError(validationResult.error).fieldErrors;
+  if (!validationResult.success) {
+    const errors = z.flattenError(validationResult.error).fieldErrors;
 
-        console.log(errors);
-
-        return Response.json(
-            {
-                result: "Invalid entry",
-                statusCode: 400,
-                data: errors,
-            },
-            {
-                status: 400,
-            },
-        );
-    }
-
-    const userData = validationResult.data;
-
-    const existingUsername = await prisma.user.findUnique({
-        where: {
-            username: userData.username,
-        },
-    });
-
-    const existingEmail = await prisma.user.findUnique({
-        where: {
-            email: userData.email,
-        },
-    });
-
-    const duplicateErrors: Record<string, string[]> = {};
-
-    if (existingUsername) {
-        duplicateErrors.username = ["Username is already in use."];
-    }
-
-    if (existingEmail) {
-        duplicateErrors.email = ["Email address is already in use."];
-    }
-
-    if (Object.keys(duplicateErrors).length > 0) {
-        return Response.json(
-            {
-                result: "Invalid entry",
-                statusCode: 400,
-                data: duplicateErrors,
-            },
-            {
-                status: 400,
-            },
-        );
-    }
-
-    const hashedPassword = await bcrypt.hash(userData.password, 12);
-
-    const newUser = await prisma.user.create({
-        data: {
-            firstName: userData.firstName,
-            lastName: userData.lastName,
-            username: userData.username,
-            email: userData.email,
-            password: hashedPassword,
-        },
-    });
+    console.log(errors);
 
     return Response.json(
-        {
-            result: "Success",
-            statusCode: 201,
-            data: {
-                id: newUser.id,
-                firstName: newUser.firstName,
-                lastName: newUser.lastName,
-                username: newUser.username,
-                email: newUser.email,
-                createDateTime: newUser.createDateTime,
-            },
-        },
-        {
-            status: 201,
-        },
+      {
+        result: "Invalid entry",
+        statusCode: 400,
+        data: errors,
+      },
+      {
+        status: 400,
+      },
     );
+  }
+
+  const userData = validationResult.data;
+
+  const existingUsername = await prisma.user.findUnique({
+    where: {
+      username: userData.username,
+    },
+  });
+
+  const existingEmail = await prisma.user.findUnique({
+    where: {
+      email: userData.email,
+    },
+  });
+
+  const duplicateErrors: Record<string, string[]> = {};
+
+  if (existingUsername) {
+    duplicateErrors.username = ["Username is already in use."];
+  }
+
+  if (existingEmail) {
+    duplicateErrors.email = ["Email address is already in use."];
+  }
+
+  if (Object.keys(duplicateErrors).length > 0) {
+    return Response.json(
+      {
+        result: "Invalid entry",
+        statusCode: 400,
+        data: duplicateErrors,
+      },
+      {
+        status: 400,
+      },
+    );
+  }
+
+  const hashedPassword = await hashPassword(userData.password);
+
+  const newUser = await prisma.user.create({
+    data: {
+      firstName: userData.firstName,
+      lastName: userData.lastName,
+      username: userData.username,
+      email: userData.email,
+      password: hashedPassword,
+    },
+  });
+
+  return Response.json(
+    {
+      result: "Success",
+      statusCode: 201,
+      data: {
+        id: newUser.id,
+        firstName: newUser.firstName,
+        lastName: newUser.lastName,
+        username: newUser.username,
+        email: newUser.email,
+        createDateTime: newUser.createDateTime,
+      },
+    },
+    {
+      status: 201,
+    },
+  );
 }
