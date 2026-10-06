@@ -5,7 +5,7 @@ import { useState } from "react";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  const [usernameOrEmail, setUsernameOrEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -19,7 +19,7 @@ export default function LoginPage() {
       const response = await fetch("api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ usernameOrEmail, password }),
         credentials: "include",
       });
       const data = await response.json();
@@ -45,14 +45,14 @@ export default function LoginPage() {
           onSubmit={handleSubmit}
         >
           <div className="flex flex-col">
-            <label className="font-bold" htmlFor="email">
-              Email
+            <label className="font-bold" htmlFor="usernameOrEmail">
+              Username or Email
             </label>
             <input
-              type="email"
-              placeholder="Enter your email address"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              type="text"
+              placeholder="Enter your Username or Email"
+              value={usernameOrEmail}
+              onChange={(e) => setUsernameOrEmail(e.target.value)}
               required
               className="w-full"
             />
