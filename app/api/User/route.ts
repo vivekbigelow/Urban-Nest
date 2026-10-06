@@ -1,6 +1,7 @@
 import { prisma } from "@/backend/lib/prisma";
 import { z } from "zod";
 import { hashPassword } from "@/backend/lib/auth";
+import { NextResponse, NextRequest } from "next/server";
 
 const createUserSchema = z.object({
   firstName: z
@@ -30,92 +31,104 @@ const createUserSchema = z.object({
   email: z.email("Email address must be a valid email."),
 });
 
-export async function POST(request: Request) {
-  const body = await request.json();
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
 
-  const validationResult = createUserSchema.safeParse(body);
+    const validationResult = createUserSchema.safeParse(body);
 
-  if (!validationResult.success) {
-    const errors = z.flattenError(validationResult.error).fieldErrors;
+    if (!validationResult.success) {
+      const errors = z.flattenError(validationResult.error).fieldErrors;
 
-    console.log(errors);
+      console.log(errors);
 
-    return Response.json(
-      {
-        result: "Invalid entry",
-        statusCode: 400,
-        data: errors,
+      return NextResponse.json(
+        {
+          result: "Invalid entry",
+          statusCode: 400,
+          data: errors,
+        },
+        {
+          status: 400,
+        },
+      );
+    }
+
+    const userData = validationResult.data;
+
+    const existingUsername = await prisma.user.findUnique({
+      where: {
+        username: userData.username,
       },
-      {
-        status: 400,
+    });
+
+    const existingEmail = await prisma.user.findUnique({
+      where: {
+        email: userData.email,
       },
-    );
-  }
+    });
 
-  const userData = validationResult.data;
+    const duplicateErrors: Record<string, string[]> = {};
 
-  const existingUsername = await prisma.user.findUnique({
-    where: {
-      username: userData.username,
-    },
-  });
+    if (existingUsername) {
+      duplicateErrors.username = ["Username is already in use."];
+    }
 
-  const existingEmail = await prisma.user.findUnique({
-    where: {
-      email: userData.email,
-    },
-  });
+    if (existingEmail) {
+      duplicateErrors.email = ["Email address is already in use."];
+    }
 
-  const duplicateErrors: Record<string, string[]> = {};
+    if (Object.keys(duplicateErrors).length > 0) {
+      return NextResponse.json(
+        {
+          result: "Invalid entry",
+          statusCode: 400,
+          data: duplicateErrors,
+        },
+        {
+          status: 400,
+        },
+      );
+    }
 
-  if (existingUsername) {
-    duplicateErrors.username = ["Username is already in use."];
-  }
+    const hashedPassword = await hashPassword(userData.password);
 
-  if (existingEmail) {
-    duplicateErrors.email = ["Email address is already in use."];
-  }
-
-  if (Object.keys(duplicateErrors).length > 0) {
-    return Response.json(
-      {
-        result: "Invalid entry",
-        statusCode: 400,
-        data: duplicateErrors,
-      },
-      {
-        status: 400,
-      },
-    );
-  }
-
-  const hashedPassword = await hashPassword(userData.password);
-
-  const newUser = await prisma.user.create({
-    data: {
-      firstName: userData.firstName,
-      lastName: userData.lastName,
-      username: userData.username,
-      email: userData.email,
-      password: hashedPassword,
-    },
-  });
-
-  return Response.json(
-    {
-      result: "Success",
-      statusCode: 201,
+    const newUser = await prisma.user.create({
       data: {
-        id: newUser.id,
-        firstName: newUser.firstName,
-        lastName: newUser.lastName,
-        username: newUser.username,
-        email: newUser.email,
-        createDateTime: newUser.createDateTime,
+        firstName: userData.firstName,
+        lastName: userData.lastName,
+        username: userData.username,
+        email: userData.email,
+        password: hashedPassword,
       },
-    },
-    {
-      status: 201,
-    },
-  );
+    });
+
+    return NextResponse.json(
+      {
+        result: "Success",
+        statusCode: 201,
+        data: {
+          id: newUser.id,
+          firstName: newUser.firstName,
+          lastName: newUser.lastName,
+          username: newUser.username,
+          email: newUser.email,
+          createDateTime: newUser.createDateTime,
+        },
+      },
+      {
+        status: 201,
+      },
+    );
+  } catch (error) {
+    console.error("Error creating user:", error);
+
+    return NextResponse.json(
+      {
+        result: "Internal server error",
+        statusCode: 500,
+      },
+      { status: 500 },
+    );
+  }
 }
