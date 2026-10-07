@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { loginUser } from "../../Routes/userRoutes"
+import { ILoginResponse } from "../../../backend/API/userApi"
 
 export default function LoginPage() {
   const router = useRouter();
@@ -13,25 +15,16 @@ export default function LoginPage() {
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setMessage("");
-    setIsSubmitting(true);
 
     try {
-      const response = await fetch("api/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ usernameOrEmail, password }),
-        credentials: "include",
-      });
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "Login Failed");
+      const data: ILoginResponse = await loginUser({ usernameOrEmail, password });
+      if (data?.error) {
+        setMessage(data.errorMessage ?? "Error logging in")
+        return;
       }
       router.push("/");
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Login failed");
     } finally {
-      setIsSubmitting(false);
+      setIsSubmitting(false)
     }
   }
   return (
