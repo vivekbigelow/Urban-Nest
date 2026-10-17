@@ -7,8 +7,8 @@ export default function Header() {
   const pathname = usePathname();
 
   const isAuthPage =
-    pathname === "/urbanNest/signup" ||
-    pathname === "/urbanNest/login";
+    pathname === "/signup" ||
+    pathname === "/login";
 
   return (
     <header className="flex items-center justify-between border-b-2 border-zinc-950 px-4 py-4">
