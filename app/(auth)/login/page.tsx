@@ -2,8 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { loginUser } from "../../Routes/userRoutes"
-import { ILoginResponse } from "../../../backend/API/userApi"
+import { IQueryResponse } from "../../types/globalTypes"
 
 export default function LoginPage() {
   const router = useRouter();
@@ -15,17 +14,26 @@ export default function LoginPage() {
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setMessage("");
-
+    setIsSubmitting(true);
     try {
-      const data: ILoginResponse = await loginUser({ usernameOrEmail, password });
-      if (data?.error) {
-        setMessage(data.errorMessage ?? "Error logging in")
-        return;
+      const response = await fetch("api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ usernameOrEmail, password }),
+        credentials: "include",
+      });
+      const data: IQueryResponse = await response.json();
+
+      if (!response.ok || data.error) {
+        throw new Error(data.errorMessage || "Login Failed");
       }
       router.push("/");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Login failed");
     } finally {
-      setIsSubmitting(false)
+      setIsSubmitting(false);
     }
+
   }
   return (
     <div className="flex flex-col gap-12 justify-self-center w-1/2 min-w-[500px]">

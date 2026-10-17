@@ -1,24 +1,99 @@
+"use server"
+import { prisma } from "@/backend/lib/prisma";
+import { NextRequest, NextResponse } from "next/server";
+import { verifyPassword } from "@/backend/lib/auth";
+import { z } from "zod";
+import { generateToken, sessionMap } from "../../../backend/lib/auth"
+import { IQueryResponse, FAILED_QUERY_RESPONSE_BASE, SUCCESS_QUERY_RESPONSE_BASE } from "@/app/types/globalTypes";
 
 
-import { NextRequest } from "next/server"
-import { loginUser } from "../../../backend/API/userApi"
-import { cookies } from "next/headers"
+const loginUserSchema = z.object({
+    usernameOrEmail: z.string().min(1, "Username or email is required."),
+    password: z.string().min(1, "Password is required."),
+});
 
-export async function POST(request: NextRequest) {
+export async function POST(request: NextRequest): Promise<NextResponse<IQueryResponse>> {
+    try {
+        const body = await request.json();
+        const validationResult = loginUserSchema.safeParse(body);
+        if (!validationResult.success) {
+            return NextResponse.json(
+                {
+                    ...FAILED_QUERY_RESPONSE_BASE,
+                    errorMessage: "Invalid entry",
+                    statusCode: 400,
+                },
+                { status: 400 }
+            );
+        }
+
+        const userData = validationResult.data;
+        const isEmail = z.email().safeParse(userData.usernameOrEmail).success;
+
+        const user = isEmail
+            ? await prisma.user.findUnique({
+                where: {
+                    email: userData.usernameOrEmail,
+                },
+            })
+            : await prisma.user.findUnique({
+                where: {
+                    username: userData.usernameOrEmail,
+                },
+            });
+
+        if (!user) {
+            return NextResponse.json(
+
+                {
+                    ...FAILED_QUERY_RESPONSE_BASE,
+                    errorMessage: "Invalid credentials",
+                    statusCode: 401,
+                }, {
+                status: 401
+            }
+            );
+        }
+
+        // Verify password
+        const isValidPassword = await verifyPassword(
+            userData.password,
+            user.password,
+        );
+        if (!isValidPassword) {
+            return NextResponse.json(
+                {
+                    ...FAILED_QUERY_RESPONSE_BASE,
+                    errorMessage: "Invalid credentials",
+                    statusCode: 401,
+                }, {
+                status: 401
+            }
+            );
+        }
+
+        const token = generateToken()
+
+        const response = NextResponse.json({
+            ...SUCCESS_QUERY_RESPONSE_BASE,
+            statusCode: 200,
+        }, { status: 200 });
+        response.cookies.set("sessionId", token, {
+            maxAge: 7200
+        })
 
 
-  const cookieStore = await cookies()
-  const hasSessionId = cookieStore.has("sessionId")
-  if (!hasSessionId) {
-    return {
-      result: "failed",
-      error: true,
-      errorMessage: "Unauthorized, session id not set",
-      statusCode: 401
+
+        sessionMap.set(token, user.id)
+
+        return response;
+    } catch (error) {
+
+        return NextResponse.json({
+            ...FAILED_QUERY_RESPONSE_BASE,
+            errorMessage: "Internal Server Error",
+            statusCode: 500,
+        }, { status: 500 }
+        );
     }
-  }
-
-  return loginUser(request)
-
 }
-
