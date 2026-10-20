@@ -21,7 +21,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div className="min-h-dvh text-zinc-950">
           <div className="mx-auto flex min-h-dvh w-full max-w[1100px] flex-col border-x border-zinc-300">
             <Header />
-            <main className="px-4 py-8">{children}</main>
+            <main>{children}</main>
           </div>
           <Footer />
         </div>
