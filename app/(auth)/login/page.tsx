@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { IQueryResponse } from "../../types/globalTypes"
 
 export default function LoginPage() {
   const router = useRouter();
@@ -14,7 +15,6 @@ export default function LoginPage() {
     e.preventDefault();
     setMessage("");
     setIsSubmitting(true);
-
     try {
       const response = await fetch("api/login", {
         method: "POST",
@@ -22,10 +22,10 @@ export default function LoginPage() {
         body: JSON.stringify({ usernameOrEmail, password }),
         credentials: "include",
       });
-      const data = await response.json();
+      const data: IQueryResponse = await response.json();
 
-      if (!response.ok) {
-        throw new Error(data.error || "Login Failed");
+      if (!response.ok || data.error) {
+        throw new Error(data.errorMessage || "Login Failed");
       }
       router.push("/");
     } catch (error) {
@@ -33,6 +33,7 @@ export default function LoginPage() {
     } finally {
       setIsSubmitting(false);
     }
+
   }
   return (
     <div className="flex flex-col gap-12 justify-self-center w-1/2 min-w-[500px]">

@@ -2,7 +2,6 @@ import { prisma } from "@/backend/lib/prisma";
 import { z } from "zod";
 import { hashPassword } from "@/backend/lib/auth";
 import { NextResponse, NextRequest } from "next/server";
-
 const createUserSchema = z.object({
   firstName: z
     .string()
@@ -39,8 +38,6 @@ export async function POST(request: NextRequest) {
 
     if (!validationResult.success) {
       const errors = z.flattenError(validationResult.error).fieldErrors;
-
-      console.log(errors);
 
       return NextResponse.json(
         {
