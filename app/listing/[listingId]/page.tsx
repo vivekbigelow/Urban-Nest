@@ -37,9 +37,11 @@ const data = {
 
 const showIsIncluded = (
     <p className="text-(--dark-section)">Yes · Included</p>
+
 );
 
 const showIsNotIncluded = (
+
     <p className="text-[#66717E]">No · Not Included</p>
 );
 
@@ -188,23 +190,23 @@ export default function ListingDetails() {
                     <div className="mt-6 grid gap-6 sm:grid-cols-3">
                         <div className="space-y-1">
                             <p className="text-(--dark-section)">Free Wi-Fi</p>
-                            <p>{data.amenities.freeWifi ? showIsIncluded : showIsNotIncluded}</p>
+                            {data.amenities.freeWifi ? showIsIncluded : showIsNotIncluded}
                         </div>
                         <div className="space-y-1">
                             <p className="text-(--dark-section)">Free Parking</p>
-                            <p>{data.amenities.freeParking ? showIsIncluded : showIsNotIncluded}</p>
+                            {data.amenities.freeParking ? showIsIncluded : showIsNotIncluded}
                         </div>
                         <div className="space-y-1">
                             <p className="text-(--dark-section)">Pet Friendly</p>
-                            <p>{data.amenities.petFriendly ? showIsIncluded : showIsNotIncluded}</p>
+                            {data.amenities.petFriendly ? showIsIncluded : showIsNotIncluded}
                         </div>
                         <div className="space-y-1">
                             <p className="text-(--dark-section)">Washer</p>
-                            <p>{data.amenities.washer ? showIsIncluded : showIsNotIncluded}</p>
+                            {data.amenities.washer ? showIsIncluded : showIsNotIncluded}
                         </div>
                         <div className="space-y-1">
                             <p className="text-(--dark-section)">Dryer</p>
-                            <p>{data.amenities.dryer ? showIsIncluded : showIsNotIncluded}</p>
+                            {data.amenities.dryer ? showIsIncluded : showIsNotIncluded}
                         </div>
                         <div className="space-y-1">
                             <p className="text-(--dark-section)">Cooking Space</p>
