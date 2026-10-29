@@ -8,4 +8,5 @@
 
 SCRUM-8: Create Login Page UI
 SCRUM-7: Create Login Endpoint
+SCRUM-13: Create View Listing Frontend
 SCRUM-11: Create Listing Frontend
