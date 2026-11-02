@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { IQueryResponse } from "../../types/globalTypes"
+import { IQueryResponse } from "../../types/globalTypes";
+import FormSection from "@/app/components/FormSection";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -33,54 +34,52 @@ export default function LoginPage() {
     } finally {
       setIsSubmitting(false);
     }
-
   }
   return (
     <div className="flex flex-col gap-12 justify-self-center w-1/2 min-w-[500px]">
       <div>
-        <h2>Welcome back</h2>
+        <h1 className="text-5xl">Welcome back</h1>
       </div>
       <div>
-        <form
-          className="flex flex-col text-[var(--primary)] card-container gap-4"
-          onSubmit={handleSubmit}
-        >
-          <div className="flex flex-col">
-            <label className="font-bold" htmlFor="usernameOrEmail">
-              Username or Email
-            </label>
-            <input
-              type="text"
-              placeholder="Enter your Username or Email"
-              value={usernameOrEmail}
-              onChange={(e) => setUsernameOrEmail(e.target.value)}
-              required
-              className="w-full"
-            />
-          </div>
-          <div className="flex flex-col">
-            <label className="font-bold" htmlFor="password">
-              Password
-            </label>
-            <input
-              type="password"
-              placeholder="&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              className="w-full"
-            />
-          </div>
-          <div>
-            <button
-              className="primary-button w-full"
-              type="submit"
-              disabled={isSubmitting}
-            >
-              <span>{isSubmitting ? "Loading" : "Login"}</span>
-            </button>
-          </div>
-          {message && <p>{message}</p>}
+        <form onSubmit={handleSubmit}>
+          <FormSection>
+            <div className="flex flex-col">
+              <label className="font-bold" htmlFor="usernameOrEmail">
+                Username or Email
+              </label>
+              <input
+                type="text"
+                placeholder="Enter your Username or Email"
+                value={usernameOrEmail}
+                onChange={(e) => setUsernameOrEmail(e.target.value)}
+                required
+                className="input-field"
+              />
+            </div>
+            <div className="flex flex-col">
+              <label className="font-bold" htmlFor="password">
+                Password
+              </label>
+              <input
+                type="password"
+                placeholder="&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                className="input-field"
+              />
+            </div>
+            <div>
+              <button
+                className="primary-button w-full"
+                type="submit"
+                disabled={isSubmitting}
+              >
+                <span>{isSubmitting ? "Loading" : "Login"}</span>
+              </button>
+            </div>
+            {message && <p>{message}</p>}
+          </FormSection>
         </form>
       </div>
     </div>
