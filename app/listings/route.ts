@@ -66,38 +66,57 @@ const createListingSchema = z.object({
 ); 
 
 export async function POST(request: NextRequest) {
-    const body = await request.json();
+  const token = request.cookies.get("sessionId")?.value;
+  const userId = token ? sessionMap.get(token) : undefined;
 
-    const result = createListingSchema.safeParse(body);
+  if (!userId) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
 
-    if (!result.success) {
-        return NextResponse.json(
-            { errors: z.flattenError(result.error) },
-            { status: 400 },
-        );
+  let listingInput: unknown;
+
+  try {
+    const formData = await request.formData();
+    const listingValue = formData.get("listing");
+
+    if (typeof listingValue !== "string") {
+      return NextResponse.json(
+        { error: "Missing listing data." },
+        { status: 400 },
+      );
     }
-    const token = request.cookies.get("sessionId")?.value;
-    const userId = token ? sessionMap.get(token) : undefined;
 
-    if (!userId){
-        return NextResponse.json({error: "Unauthorized"}, {status: 401}); 
-    }   
+    listingInput = JSON.parse(listingValue);
+  } catch {
+    return NextResponse.json(
+      { error: "Invalid form data or listing JSON." },
+      { status: 400 },
+    );
+  }
 
-    try {
-        const listing = await prisma.listings.create({
-                data: {...result.data,
-                userId,
-            }, 
-        });
-        return NextResponse.json(
-                { result: "Success", data: listing},
-                { status: 201 }
-            );
-    } catch  (error) {
-        console.error("Failed to create listings: ", error); 
-         return NextResponse.json(
-            { error: "Unable to create listing right now." },
-            { status: 503 },
-         );
-    }
+  const result = createListingSchema.safeParse(listingInput);
+
+  if (!result.success) {
+    return NextResponse.json(
+      { errors: z.flattenError(result.error) },
+      { status: 400 },
+    );
+  }
+
+  try {
+    const listing = await prisma.listings.create({
+      data: { ...result.data, userId },
+    });
+
+    return NextResponse.json(
+      { result: "Success", data: listing },
+      { status: 201 },
+    );
+  } catch (error) {
+    console.error("Failed to create listing:", error);
+    return NextResponse.json(
+      { error: "Unable to create listing." },
+      { status: 500 },
+    );
+  }
 }
