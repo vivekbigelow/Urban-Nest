@@ -22,7 +22,7 @@ export default function Header() {
 
       {!isAuthPage && (
         <nav className="flex items-center gap-4 text-sm font-medium">
-          <Link href="/">Home</Link>
+          <Link href="/listings">Listings</Link>
         </nav>
       )}
     </header>
