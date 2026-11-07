@@ -16,15 +16,15 @@ model User {
   lastName       String
   username       String     @unique
   id             String     @id @default(uuid()) @db.Uuid
-  listings       listings[]
+  listings       listing[]
 
   @@map("users")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
-model listings {
-  listingsId             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+model listing {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId                 String   @db.Uuid
   created_at             DateTime @default(now()) @db.Timestamptz(6)
   monthlyRentPrice       Decimal  @db.Decimal(10, 2)
@@ -35,8 +35,9 @@ model listings {
   unitType               String
   livingSpaceType        String
   additionalRoomCount    Int
-  subleasedRoomCount     Int
+  subleaseRoomCount      Int
   tenantCount            Int
+  bathRoomCount          Int
   unitStatus             String   @default("Available")
   street                 String
   city                   String
@@ -45,7 +46,7 @@ model listings {
   freeWifi               Boolean? @default(false)
   freeParking            Boolean? @default(false)
   petFriendly            Boolean? @default(false)
-  washer_dryer           Boolean? @default(false) @map("washer-dryer")
+  washerDryer            Boolean? @default(false)
   cookingSpace           Boolean? @default(false)
   imageRefs              String[]
   users                  User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
