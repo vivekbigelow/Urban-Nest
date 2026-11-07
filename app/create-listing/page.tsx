@@ -7,41 +7,20 @@ import { useRouter } from "next/navigation";
 import useAuthProvider from "../providers/useAuthProvider";
 import React from "react";
 import { FieldErrors, IQueryResponse } from "../types/globalTypes";
-
-type ListingFormData = {
-  title: string;
-  description: string;
-  unitType: string;
-  spaceType: string;
-  subleaseDuration: string;
-  indefinite: boolean;
-  rent: string;
-  subleaseRoomCount: string;
-  additionalRoomCount: string;
-  tenantCount: string;
-  bathrooms: string;
-  address: { street: string; city: string; state: string; zipCode: string };
-  amenities: {
-    freeWifi: boolean;
-    freeParking: boolean;
-    petFriendly: boolean;
-    washerDryer: boolean;
-    cookingSpace: boolean;
-  };
-};
+import { ListingFormData } from "../types/listing";
 
 const initialFormData: ListingFormData = {
-  title: "",
-  description: "",
+  leaseTitle: "",
+  leaseDescription: "",
   unitType: "",
-  spaceType: "private",
-  subleaseDuration: "",
-  indefinite: false,
-  rent: "",
+  livingSpaceType: "PrivateSpace",
+  subleaseDurationMonths: "",
+  isIndefinite: false,
+  monthlyRentPrice: "",
   subleaseRoomCount: "1",
   additionalRoomCount: "0",
   tenantCount: "0",
-  bathrooms: "1",
+  bathRoomCount: "1",
   address: { street: "", city: "", state: "", zipCode: "" },
   amenities: {
     freeWifi: false,
@@ -83,7 +62,7 @@ const spaceDetails: SpaceField[] = [
     min: 0,
   },
   {
-    name: "bathrooms",
+    name: "bathRoomCount",
     label: "Bathrooms",
     description: "Number of bathrooms in the unit.",
     min: 1,
@@ -254,8 +233,8 @@ export default function CreateListingPage() {
         throw new Error("Could not create the listing");
       }
 
-      const rent = Number(formData.rent);
-      const duration = Number(formData.subleaseDuration);
+      const rent = Number(formData.monthlyRentPrice);
+      const duration = Number(formData.subleaseDurationMonths);
 
       if (!Number.isFinite(rent) || rent < 0) {
         addFieldError("rent", "Enter a valid monthly rent.");
@@ -263,7 +242,7 @@ export default function CreateListingPage() {
       }
 
       if (
-        !formData.indefinite &&
+        !formData.isIndefinite &&
         (!Number.isInteger(duration) || duration < 1)
       ) {
         addFieldError("duration", "Enter a valid sublease duration.");
@@ -273,11 +252,11 @@ export default function CreateListingPage() {
       // Format Input
       const listing = {
         ...formData,
-        rent: rent,
-        subleaseDuration: formData.indefinite ? null : duration,
+        monthlyRentPrice: rent,
+        subleaseDurationMonths: formData.isIndefinite ? null : duration,
         subleaseRoomCount: Number(formData.subleaseRoomCount),
         additionalRoomCount: Number(formData.additionalRoomCount),
-        bathrooms: Number(formData.bathrooms),
+        bathRoomCount: Number(formData.bathRoomCount),
         tenantCount: Number(formData.tenantCount),
         userId: user?.id,
       };
@@ -363,18 +342,18 @@ export default function CreateListingPage() {
         >
           {/* Lease Title */}
           <div className="form-item">
-            <label htmlFor="title">Lease Title *</label>
+            <label htmlFor="leaseTitle">Lease Title *</label>
             <input
-              id="title"
-              name="title"
-              value={formData.title}
+              id="leaseTitle"
+              name="leaseTitle"
+              value={formData.leaseTitle}
               onChange={handleChange}
               type="text"
               placeholder="e.g. Private Room Near Campus"
               required
               className="input-field"
             />
-            {fieldErrors.title?.map((error, index) => (
+            {fieldErrors.leaseTitle?.map((error, index) => (
               <p
                 key={`${error}-${index}`}
                 className="mt-2 text-sm text-red-600"
@@ -386,18 +365,18 @@ export default function CreateListingPage() {
 
           {/* Lease Description */}
           <div className="form-item">
-            <label htmlFor="description">Lease Description *</label>
+            <label htmlFor="leaseDescription">Lease Description *</label>
             <textarea
-              id="description"
-              name="description"
+              id="leaseDescription"
+              name="leaseDescription"
               onChange={handleChange}
-              value={formData.description}
+              value={formData.leaseDescription}
               required
               rows={3}
               placeholder="Describe the unit, the room you're offering, and when it’s available…"
               className="input-field"
             />
-            {fieldErrors.description?.map((error, index) => (
+            {fieldErrors.leaseDescription?.map((error, index) => (
               <p
                 key={`${error}-${index}`}
                 className="mt-2 text-sm text-red-600"
@@ -410,17 +389,17 @@ export default function CreateListingPage() {
           {/* Monthly Rent and Sublease Duration */}
           <div className="flex flex-row justify-between w-full gap-[24px]">
             <div className="form-item w-full">
-              <label htmlFor="rent">Monthly Rent *</label>
+              <label htmlFor="monthlyRentPrice">Monthly Rent *</label>
               <div className="flex items-center overflow-hidden input-field">
                 <span>$</span>
                 <input
-                  id="rent"
-                  name="rent"
+                  id="monthlyRentPrice"
+                  name="monthlyRentPrice"
                   type="number"
                   min="0"
                   step="0.01"
                   placeholder="0.00"
-                  value={formData.rent}
+                  value={formData.monthlyRentPrice}
                   onChange={handleChange}
                   required
                   className="min-w-0 flex-1 bg-transparent border-none"
@@ -431,7 +410,7 @@ export default function CreateListingPage() {
               <p className="mt-1 text-[11px] text-[var(--muted-text)]">
                 Rent for the space you&apos;re subleasing, per month.
               </p>
-              {fieldErrors.rent?.map((error, index) => (
+              {fieldErrors.monthlyRentPrice?.map((error, index) => (
                 <p
                   key={`${error}-${index}`}
                   className="mt-2 text-sm text-red-600"
@@ -441,33 +420,35 @@ export default function CreateListingPage() {
               ))}
             </div>
             <div className="form-item w-full">
-              <label htmlFor="subleaseDuration">Sublease Duration *</label>
+              <label htmlFor="subleaseDurationMonths">
+                Sublease Duration *
+              </label>
               <div className="flex items-center overflow-hidden input-field">
                 <input
-                  id="subleaseDuration"
-                  name="subleaseDuration"
+                  id="subleaseDurationMonths"
+                  name="subleaseDurationMonths"
                   type="number"
                   placeholder="e.g. 6"
                   min="1"
                   step="1"
-                  value={formData.subleaseDuration}
+                  value={formData.subleaseDurationMonths}
                   onChange={handleChange}
-                  disabled={formData.indefinite}
-                  required={!formData.indefinite}
+                  disabled={formData.isIndefinite}
+                  required={!formData.isIndefinite}
                   className="w-full"
                 />
                 <span>months</span>
               </div>
               {/* Indefinite duration checkbox */}
               <label
-                htmlFor="indefinite"
+                htmlFor="isIndefinite"
                 className="mt-2 flex w-fit cursor-pointer items-center gap-2 text-[11px] text-[var(--muted-text)]"
               >
                 <input
-                  id="indefinite"
+                  id="isIndefinite"
                   type="checkbox"
-                  name="indefinite"
-                  checked={formData.indefinite}
+                  name="isIndefinite"
+                  checked={formData.isIndefinite}
                   onChange={handleChange}
                   className="checkbox-field"
                 />
@@ -478,7 +459,7 @@ export default function CreateListingPage() {
                   No set duration
                 </span>
               </label>
-              {fieldErrors.duration?.map((error, index) => (
+              {fieldErrors.subleaseDurationMonths?.map((error, index) => (
                 <p
                   key={`${error}-${index}`}
                   className="mt-2 text-sm text-red-600"
@@ -512,25 +493,25 @@ export default function CreateListingPage() {
               <option value="" disabled>
                 Select a unit type
               </option>
-              <option className="option-item" value="apartment">
+              <option className="option-item" value="Apartment">
                 Apartment
               </option>
-              <option className="option-item" value="house">
+              <option className="option-item" value="House">
                 House
               </option>
-              <option className="option-item" value="condo">
+              <option className="option-item" value="Condo">
                 Condo
               </option>
-              <option className="option-item" value="townhouse">
+              <option className="option-item" value="Townhouse">
                 Townhouse
               </option>
-              <option className="option-item" value="duplex">
+              <option className="option-item" value="Duplex">
                 Duplex
               </option>
-              <option className="option-item" value="triplex">
+              <option className="option-item" value="Triplex">
                 Triplex
               </option>
-              <option className="option-item" value="other">
+              <option className="option-item" value="Other">
                 Other
               </option>
             </select>
@@ -550,15 +531,15 @@ export default function CreateListingPage() {
 
             <div className="flex flex-row gap-[8px] ">
               <label
-                htmlFor="spaceType"
-                className={`flex flex-row gap-[8px] input-field ${formData.spaceType === "private" ? "selected-checkbox-label" : ""}`}
+                htmlFor="livingSpaceType"
+                className={`flex flex-row gap-[8px] input-field ${formData.livingSpaceType === "PrivateSpace" ? "selected-checkbox-label" : ""}`}
               >
                 <input
-                  id="spaceType"
+                  id="livingSpaceType"
                   type="radio"
-                  name="spaceType"
-                  value="private"
-                  checked={formData.spaceType === "private"}
+                  name="livingSpaceType"
+                  value="PrivateSpace"
+                  checked={formData.livingSpaceType === "PrivateSpace"}
                   onChange={handleChange}
                   className="checkbox-field"
                 />
@@ -570,14 +551,14 @@ export default function CreateListingPage() {
                 </span>
               </label>
               <label
-                htmlFor="spaceType"
-                className={`flex flex-row gap-[8px] input-field ${formData.spaceType === "shared" ? "selected-checkbox-label" : ""}`}
+                htmlFor="livingSpaceType"
+                className={`flex flex-row gap-[8px] input-field ${formData.livingSpaceType === "SharedSpace" ? "selected-checkbox-label" : ""}`}
               >
                 <input
                   type="radio"
-                  name="spaceType"
-                  value="shared"
-                  checked={formData.spaceType === "shared"}
+                  name="livingSpaceType"
+                  value="SharedSpace"
+                  checked={formData.livingSpaceType === "SharedSpace"}
                   onChange={handleChange}
                   className="checkbox-field"
                 />
@@ -590,7 +571,7 @@ export default function CreateListingPage() {
               </label>
             </div>
           </fieldset>
-          {fieldErrors.spaceType?.map((error, index) => (
+          {fieldErrors.livingSpaceType?.map((error, index) => (
             <p key={`${error}-${index}`} className="mt-2 text-sm text-red-600">
               {error}
             </p>
