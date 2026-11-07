@@ -1,9 +1,8 @@
-import Footer from "../components/Footer"
-import { render, screen } from "@testing-library/react"
+import Footer from "../components/Footer";
+import { render, screen } from "@testing-library/react";
 
-test('renders LeaseLoop 2026', () => {
-    render(<Footer />)
+test("renders © 2026 Urban Nest", () => {
+  render(<Footer />);
 
-    expect(screen.getByText("LeaseLoop 2026")).toBeInTheDocument()
-
-})
+  expect(screen.getByText("© 2026 Urban Nest")).toBeInTheDocument();
+});
