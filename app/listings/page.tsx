@@ -3,10 +3,24 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Listing } from "../types/listing";
+import { useRouter } from "next/navigation";
+import useAuthProvider from "../providers/useAuthProvider";
+import React from "react";
 
 export default function ListingsPage() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const router = useRouter();
+  const {
+    state: { isAuthenticated },
+  } = useAuthProvider();
+
+  React.useEffect(() => {
+    if (!isAuthenticated) {
+      router.push("/login");
+    }
+  }, [isAuthenticated, router]);
 
   useEffect(() => {
     async function fetchListings() {

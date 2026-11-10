@@ -1,8 +1,10 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Listing } from "@/app/types/listing";
+import useAuthProvider from "@/app/providers/useAuthProvider";
+import React from "react";
 
 const showIsIncluded = <p className="text-(--dark-section)">Yes · Included</p>;
 
@@ -12,6 +14,17 @@ export default function ListingDetails() {
   const { id } = useParams();
   console.log("ID", id);
   const [listing, setListing] = useState<Listing | null>(null);
+
+  const router = useRouter();
+  const {
+    state: { isAuthenticated },
+  } = useAuthProvider();
+
+  React.useEffect(() => {
+    if (!isAuthenticated) {
+      router.push("/login");
+    }
+  }, [isAuthenticated, router]);
 
   useEffect(() => {
     async function fetchListing() {
