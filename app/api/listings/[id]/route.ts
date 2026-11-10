@@ -22,7 +22,7 @@ export async function GET(
 
     return NextResponse.json({ data: listing }, { status: 200 });
   } catch (error) {
-    console.error("Failed to retriece listing:", error);
+    console.error("Failed to retrieve listing:", error);
 
     return NextResponse.json(
       { error: "Unable to retrieve listing." },
