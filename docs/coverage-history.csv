@@ -1,0 +1,1 @@
+checked_at,target_branch,ticket_id,pr_number,commit_sha,requirement_id,path_id,test_name,test_result,total_paths,covered_paths,path_coverage_percent,total_requirements,covered_requirements,functional_coverage_percent,check_result
