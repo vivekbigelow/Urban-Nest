@@ -4,15 +4,81 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Listing } from "@/app/types/listing";
 import useAuthProvider from "@/app/providers/useAuthProvider";
+import ProposalModal, { type ProposalInput } from "@/app/components/ProposalModal";
+import PaymentModal, { type PaymentOutcome } from "@/app/components/PaymentModal";
 import React from "react";
+import { getListingState, getStateUI, CHIP_CSS, type Scenario } from "./listingState";
 
 const showIsIncluded = <p className="text-(--dark-section)">Yes · Included</p>;
 
 const showIsNotIncluded = <p className="text-[#66717E]">No · Not Included</p>;
 
+// TEMP mock data from SCRUM-31. Replace with Samuel's proposal/sublease
+// endpoints (SCRUM-30) when ready. Field names differ from the planned API
+// (e.g. buyerId → senderId, proposedMonthlyAmount → proposalAmount).
+const mockListing = {
+  id: "lst_private_room",
+  ownerId: "usr_jamie",
+  title: "Private Room Near Campus",
+  description: "Private bedroom available in a shared apartment near campus.",
+  monthlyRent: 950,
+  advertisedSubleaseDuration: "6 months",
+  address: "123 College Ave, Indianapolis, IN 46202",
+  imageUrl: "/mock/private-room.jpg",
+  amenities: ["Free Wi-Fi", "Washer", "Dryer", "Cooking Space"],
+};
+
+const mockProposal = {
+  id: "prop_private_room",
+  listingId: "lst_private_room",
+  buyerId: "usr_alex",
+  sellerId: "usr_jamie",
+  proposedMonthlyAmount: 900,
+  moveInDate: "2026-11-01",
+  moveOutDate: "2027-04-30",
+  status: "Proposal Sent",
+  action: "Pending Seller Response",
+};
+
+const mockSublease = {
+  id: "UN-SL-1042",
+  proposalId: "prop_private_room",
+  listingId: "lst_private_room",
+  buyerId: "usr_alex",
+  sellerId: "usr_jamie",
+  status: "Active",
+  monthlyAmount: 900,
+  moveInDate: "2026-11-01",
+  moveOutDate: "2027-04-30",
+};
+
+const mockListingScenarios = {
+  owner: { viewerId: "usr_jamie", state: "Owner", listing: mockListing },
+  available: { viewerId: "usr_alex", state: "Available", listing: mockListing },
+  proposalSent: { viewerId: "usr_alex", state: "Proposal Sent", listing: mockListing, proposal: mockProposal },
+  paymentNeeded: {
+    viewerId: "usr_alex", state: "Payment Needed", listing: mockListing,
+    proposal: { ...mockProposal, status: "Conditional Approval", action: "Pending Buyer Payment" },
+  },
+  paymentFailed: {
+    viewerId: "usr_alex", state: "Payment Failed", listing: mockListing,
+    proposal: { ...mockProposal, status: "Payment Failed", action: "Pending Buyer Payment" },
+  },
+  purchased: { viewerId: "usr_alex", state: "Purchased", listing: mockListing, sublease: mockSublease },
+  unavailable: { viewerId: "usr_quinn", state: "Unavailable", listing: mockListing, sublease: mockSublease },
+  availableAfterMoveOut: {
+    viewerId: "usr_quinn", state: "Available", listing: mockListing,
+    sublease: { ...mockSublease, status: "Ended" },
+  },
+};
+
+type ScenarioKey = keyof typeof mockListingScenarios;
+
 export default function ListingDetails() {
   const { id } = useParams();
-  console.log("ID", id);
+  const [showProposal, setShowProposal] = useState(false);
+  const [showPayment, setShowPayment] = useState(false);
+  const [scenarioKey, setScenarioKey] = useState<ScenarioKey>("available");
   const [listing, setListing] = useState<Listing | null>(null);
 
   const router = useRouter();
@@ -25,6 +91,34 @@ export default function ListingDetails() {
       router.push("/login");
     }
   }, [isAuthenticated, router]);
+
+  const [scenario, setScenario] = useState<Scenario>(mockListingScenarios.available);
+  const listingState = getListingState(scenario);
+  const ui = getStateUI(listingState, scenario);
+
+  // Fake proposal API: save it → page shows Proposal Sent
+  function handleProposalSubmit(p: ProposalInput) {
+    setScenario((s) => ({
+      ...s,
+      proposal: { buyerId: s.viewerId, status: "Proposal Sent", proposedMonthlyAmount: p.amount, moveInDate: p.moveInDate, moveOutDate: p.moveOutDate },
+    }));
+    setShowProposal(false);
+  }
+
+  // Fake payment API: failure → Payment Failed; success → one Active SubLease
+  function handlePaymentResult(outcome: PaymentOutcome) {
+    setScenario((s) => {
+      if (!s.proposal) return s;
+      if (outcome === "failure") return { ...s, proposal: { ...s.proposal, status: "Payment Failed" } };
+      if (s.sublease?.status === "Active") return s; // already bought → no duplicate
+      return {
+        ...s,
+        proposal: { ...s.proposal, status: "Accepted" },
+        sublease: { buyerId: s.viewerId, status: "Active", moveInDate: s.proposal.moveInDate, moveOutDate: s.proposal.moveOutDate },
+      };
+    });
+    setShowPayment(false);
+  }
 
   useEffect(() => {
     async function fetchListing() {
@@ -47,9 +141,60 @@ export default function ListingDetails() {
   return (
     <>
       <div className="bg-background flex-row w-280 items-center justify-center mx-auto ">
+        {process.env.NODE_ENV === "development" && (
+          <select
+            value={scenarioKey}
+            onChange={(e) => {
+              const key = e.target.value as keyof typeof mockListingScenarios;
+              setScenarioKey(key);
+              setScenario(mockListingScenarios[key]);
+            }}
+            className="mx-4 mt-2 rounded-lg border border-(--card-border) bg-white px-2 py-1 text-sm"
+          >
+            {Object.keys(mockListingScenarios).map((key) => (
+              <option key={key} value={key}>{key}</option>
+            ))}
+          </select>
+        )}
+
         <div className="mx-auto w-full max-w-280 px-4 pt-1">
-          <h1>{listing.leaseTitle}</h1>
+          {ui.banner && (
+            <div className="mb-4 flex items-center justify-between rounded-2xl bg-white px-5 py-3">
+              <div>
+                <p className="text-sm font-semibold text-(--dark-text)">{ui.banner.title}</p>
+                <p className="text-xs text-[#66716E]">{ui.banner.text}</p>
+              </div>
+              <button onClick={() => setShowPayment(true)} className="rounded-full bg-(--primary) px-5 py-2 text-sm font-semibold text-(--accent)">
+                {ui.banner.button}
+              </button>
+            </div>
+          )}
+
+          <div className="flex items-center justify-between">
+            <h1 className="text-4xl">{listing.leaseTitle}</h1>
+            <span className={`rounded-full px-3 py-1 text-sm font-semibold text-(--dark-text) ${ui.badge === "Unavailable" ? "" : "bg-(--accent)"}`}>
+              {ui.badge}
+            </span>
+          </div>
           <p className="text-[#66716E]"> {listing.leaseDescription}</p>
+
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            {ui.proposalButton !== "hidden" && (
+              <button
+                disabled={ui.proposalButton === "off"}
+                onClick={() => setShowProposal(true)}
+                className="rounded-full bg-(--primary) px-5 py-2 font-semibold text-(--accent) disabled:bg-(--card-border) disabled:text-[#66716E]"
+              >
+                Make a proposal
+              </button>
+            )}
+            {ui.chips.map((c) => (
+              <span key={c.text} className={`rounded-full px-3 py-1 text-sm font-semibold text-(--dark-text) ${CHIP_CSS[c.tone]}`}>
+                {c.text}
+              </span>
+            ))}
+            {ui.note && <span className="text-sm text-[#66716E]">{ui.note}</span>}
+          </div>
         </div>
 
         <img
@@ -229,6 +374,8 @@ export default function ListingDetails() {
           </div>
         </section>
       </div>
+      {showProposal && <ProposalModal listingTitle={listing.leaseTitle} onClose={() => setShowProposal(false)} onSubmit={handleProposalSubmit} />}
+      {showPayment && <PaymentModal listingTitle={listing.leaseTitle} amount={scenario.proposal?.proposedMonthlyAmount ?? 0} onClose={() => setShowPayment(false)} onSubmit={handlePaymentResult} />}
     </>
   );
 }
