@@ -1,7 +1,9 @@
 import bcrypt from "bcrypt";
+import { randomUUID } from "crypto";
+
 const SALT_ROUNDS = 12;
 
-export const sessionMap = new Map<string, string>()
+export const sessionMap = new Map<string, string>();
 // Hash a password using bcrypt
 export async function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, SALT_ROUNDS);
@@ -16,6 +18,5 @@ export async function verifyPassword(
 }
 
 export function generateToken() {
-  return crypto.randomUUID()
+  return randomUUID();
 }
-
