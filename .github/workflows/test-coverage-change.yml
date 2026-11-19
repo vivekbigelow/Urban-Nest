@@ -1,0 +1,154 @@
+name: Change in Test Coverage
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+
+    steps:
+      # -----------------------------
+      # Checkout PR
+      # -----------------------------
+      - name: Checkout PR
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # -----------------------------
+      # Run PR tests
+      # -----------------------------
+      - name: Run PR tests
+        run: npm run test:coverage
+
+      - name: Save PR coverage
+        run: cp coverage/coverage-summary.json /tmp/pr-coverage.json
+
+      # -----------------------------
+      # Checkout main
+      # -----------------------------
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Install main dependencies
+        run: npm ci
+
+      # -----------------------------
+      # Run main tests
+      # -----------------------------
+      - name: Run main tests
+        run: npm run test:coverage
+
+      - name: Save main coverage
+        run: cp coverage/coverage-summary.json /tmp/main-coverage.json
+
+      # -----------------------------
+      # Compare coverage
+      # -----------------------------
+      - name: Compare coverage
+        id: coverage
+        run: |
+          node <<'EOF'
+          const fs = require("fs");
+
+          const pr = JSON.parse(
+            fs.readFileSync("/tmp/pr-coverage.json", "utf8")
+          );
+
+          const main = JSON.parse(
+            fs.readFileSync("/tmp/main-coverage.json", "utf8")
+          );
+
+          const metrics = [
+            "lines",
+            "statements",
+            "functions",
+            "branches"
+          ];
+
+          let output = "## Test Coverage\n\n";
+
+          output += "| Metric | Main | PR | Change |\n";
+          output += "|---|---:|---:|---:|\n";
+
+          for (const metric of metrics) {
+            const mainPct = main.total[metric].pct;
+            const prPct = pr.total[metric].pct;
+            const change = prPct - mainPct;
+
+            const sign = change > 0 ? "+" : "";
+
+            output += `| ${metric} | ${mainPct}% | ${prPct}% | ${sign}${change.toFixed(2)}% |\n`;
+          }
+
+          const mainLines = main.total.lines.pct;
+          const prLines = pr.total.lines.pct;
+          const lineChange = prLines - mainLines;
+
+          output += "\n";
+
+          if (lineChange > 0) {
+            output += `Coverage increased by **+${lineChange.toFixed(2)}%**.`;
+          } else if (lineChange < 0) {
+            output += `Coverage decreased by **${lineChange.toFixed(2)}%**.`;
+          } else {
+            output += "Coverage did not change.";
+          }
+
+          fs.writeFileSync("/tmp/coverage-comment.md", output);
+
+          console.log(output);
+
+          // Make values available to later steps
+          fs.appendFileSync(
+            process.env.GITHUB_OUTPUT,
+            `main_lines=${mainLines}\n`
+          );
+
+          fs.appendFileSync(
+            process.env.GITHUB_OUTPUT,
+            `pr_lines=${prLines}\n`
+          );
+
+          fs.appendFileSync(
+            process.env.GITHUB_OUTPUT,
+            `change=${lineChange}\n`
+          );
+          EOF
+
+      # -----------------------------
+      # Comment on PR
+      # -----------------------------
+      - name: Comment coverage on PR
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: test-coverage
+          path: /tmp/coverage-comment.md
+
+    #   # -----------------------------
+    #   # Fail if coverage decreased
+    #   # -----------------------------
+    #   - name: Check coverage did not decrease
+    #     run: |
+    #       CHANGE="${{ steps.coverage.outputs.change }}"
+
+    #       if (( $(echo "$CHANGE < 0" | bc -l) )); then
+    #         echo "Test coverage decreased by ${CHANGE}%"
+    #         exit 1
+    #       fi
