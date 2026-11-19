@@ -27,13 +27,13 @@ jobs:
     steps:
       # Copy the repository onto the runner.
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses:  actions/checkout@v4
 
       # Install Node.js. Keep this aligned with your local project version.
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@v4
         with:
-          node-version: '20.x'
+          node-version: 20
           cache: npm
 
       # Install the dependency versions recorded in package-lock.json.
