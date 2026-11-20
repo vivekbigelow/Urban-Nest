@@ -22,7 +22,7 @@ jobs:
   test:
     # This is the check to require in the integration branch ruleset.
     name: Jest tests
-    runs-on: self-hosted
+    runs-on: [self-hosted,h2]
 
     steps:
       # Copy the repository onto the runner.
