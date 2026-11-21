@@ -16,4 +16,6 @@ ALTER TABLE "listing"
 ALTER TABLE "listing"
   RENAME COLUMN "leaseTitle" to "listingTitle";
 ALTER TABLE "listing"
+  RENAME COLUMN "subleaseDurationMonths" to "listingDurationMonths";
+ALTER TABLE "listing"
   RENAME COLUMN "subleaseRoomCount" to "listingRoomCount";
