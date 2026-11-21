@@ -158,6 +158,8 @@ export default function ListingDetails() {
         )}
 
         <div className="mx-auto w-full max-w-280 px-4 pt-1">
+          <h1>{listing.listingTitle}</h1>
+          <p className="text-[#66716E]"> {listing.listingDescription}</p>
           {ui.banner && (
             <div className="mb-4 flex items-center justify-between rounded-2xl bg-white px-5 py-3">
               <div>
@@ -199,7 +201,7 @@ export default function ListingDetails() {
 
         <img
           src={listing.imageRefs[0]}
-          alt={`${listing.leaseTitle}`}
+          alt={`${listing.listingTitle}`}
           className="mx-auto mt-6 mb-3 h-90 w-full max-w-190 rounded-2xl object-cover"
         ></img>
 
@@ -221,19 +223,19 @@ export default function ListingDetails() {
               Listing Details
             </h2>
             <p className="mt-1 text-[#66716E]">
-              The essentials about this sublease
+              The essentials about this listing
             </p>
           </div>
 
           <div className="mt-6 space-y-6">
             <div className="space-y-1">
-              <p className="text-(--dark-section)">Lease Title</p>
-              <p className="text-[17px]">{listing.leaseTitle}</p>
+              <p className="text-(--dark-section)">Listing Title</p>
+              <p className="text-[17px]">{listing.listingTitle}</p>
             </div>
 
             <div className="space-y-1">
-              <p className="text-(--dark-section)">Lease Description</p>
-              <p className="text-[17px]">{listing.leaseDescription}</p>
+              <p className="text-(--dark-section)">Listing Description</p>
+              <p className="text-[17px]">{listing.listingDescription}</p>
             </div>
 
             <div className="grid gap-6 sm:grid-cols-2">
@@ -243,7 +245,7 @@ export default function ListingDetails() {
                   ${listing.monthlyRentPrice} USD / Month
                 </p>
                 <p className="pt-1 text-[#66716E]">
-                  Rent for the space being subleased, per month.
+                  Rent for the space being listed, per month.
                 </p>
               </div>
 
@@ -279,13 +281,13 @@ export default function ListingDetails() {
             <div className="space-y-6">
               <div className="grid gap-6 sm:grid-cols-2">
                 <div className="space-y-1">
-                  <p className="text-(--dark-section)">Rooms Being Subleased</p>
+                  <p className="text-(--dark-section)">Rooms Being listed</p>
                   <p className="text-[#66716E]">
                     Rooms offered in this listing.
                   </p>
                 </div>
                 <div className="space-y-1 text-right font-semibold text-[17px]">
-                  <p>{listing.subleaseRoomCount}</p>
+                  <p>{listing.listingRoomCount}</p>
                 </div>
 
                 <div className="space-y-1">
