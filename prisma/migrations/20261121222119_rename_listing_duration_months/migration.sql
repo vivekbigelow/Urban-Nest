@@ -6,4 +6,4 @@
  */
 -- AlterTable
 ALTER TABLE "listing"
-  RENAME COLUMN "listingDurationMonths" to "subleaseDurationMonths" INTEGER;
+  RENAME COLUMN "listingDurationMonths" to "subleaseDurationMonths";
