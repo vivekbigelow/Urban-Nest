@@ -61,9 +61,9 @@ const listingInputSchema = z
   .object({
     monthlyRentPrice: z.number().min(0),
 
-    leaseTitle: z.string().trim().min(1),
+    listingTitle: z.string().trim().min(1),
 
-    leaseDescription: z.string().trim().min(1),
+    listingDescription: z.string().trim().min(1),
 
     subleaseDurationMonths: z.number().int().positive().nullable(),
     isIndefinite: z.boolean(),
@@ -82,7 +82,7 @@ const listingInputSchema = z
 
     additionalRoomCount: z.number().int().min(0),
 
-    subleaseRoomCount: z.number().int().min(1),
+    listingRoomCount: z.number().int().min(1),
 
     tenantCount: z.number().int().min(0),
     bathRoomCount: z.number().int().min(1),
@@ -222,14 +222,14 @@ export async function GET() {
         id: true,
         created_at: true,
         monthlyRentPrice: true,
-        leaseTitle: true,
-        leaseDescription: true,
+        listingTitle: true,
+        listingDescription: true,
         subleaseDurationMonths: true,
         isIndefinite: true,
         unitType: true,
         livingSpaceType: true,
         additionalRoomCount: true,
-        subleaseRoomCount: true,
+        listingRoomCount: true,
         tenantCount: true,
         bathRoomCount: true,
         unitStatus: true,
