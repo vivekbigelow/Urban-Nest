@@ -3,14 +3,14 @@ export type Listing = {
   userId: string;
   created_at: string;
   monthlyRentPrice: number;
-  leaseTitle: string;
-  leaseDescription: string;
+  listingTitle: string;
+  listingDescription: string;
   subleaseDurationMonths: number | null;
   isIndefinite: boolean;
   unitType: string;
   livingSpaceType: string;
   additionalRoomCount: number;
-  subleaseRoomCount: number;
+  listingRoomCount: number;
   tenantCount: number;
   bathRoomCount: number;
   street: string;
@@ -26,14 +26,14 @@ export type Listing = {
 };
 
 export type ListingFormData = {
-  leaseTitle: string;
-  leaseDescription: string;
+  listingTitle: string;
+  listingDescription: string;
   unitType: string;
   livingSpaceType: string;
   subleaseDurationMonths: string;
   isIndefinite: boolean;
   monthlyRentPrice: string;
-  subleaseRoomCount: string;
+  listingRoomCount: string;
   additionalRoomCount: string;
   tenantCount: string;
   bathRoomCount: string;
