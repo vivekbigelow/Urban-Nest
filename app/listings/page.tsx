@@ -51,15 +51,15 @@ export default function ListingsPage() {
         <div key={listing.id} className="card-container">
           <Link href={`/listings/${listing.id}`}>
             <div>
-              <h2>{listing.leaseTitle}</h2>
-              <p>{listing.leaseDescription}</p>
+              <h2>{listing.listingTitle}</h2>
+              <p>{listing.listingDescription}</p>
               <p>${listing.monthlyRentPrice}/month</p>
               <p>
                 {listing.city}, {listing.state}
               </p>
 
               {listing.imageRefs?.[0] && (
-                <img src={listing.imageRefs[0]} alt={listing.leaseTitle} />
+                <img src={listing.imageRefs[0]} alt={listing.listingTitle} />
               )}
             </div>
           </Link>
