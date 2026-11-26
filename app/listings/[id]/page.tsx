@@ -158,8 +158,6 @@ export default function ListingDetails() {
         )}
 
         <div className="mx-auto w-full max-w-280 px-4 pt-1">
-          <h1>{listing.listingTitle}</h1>
-          <p className="text-[#66716E]"> {listing.listingDescription}</p>
           {ui.banner && (
             <div className="mb-4 flex items-center justify-between rounded-2xl bg-white px-5 py-3">
               <div>
