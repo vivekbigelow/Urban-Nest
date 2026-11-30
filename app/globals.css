@@ -76,7 +76,9 @@ h3 {
   }
 
   .checkbox-field {
-    @apply h-3.5 w-3.5 accent-[var(--dark-section)];
+    height: 0.875rem;
+    width: 0.875rem;
+    accent-color: var(--dark-section);
   }
   .photo-upload {
     @apply flex min-h-28 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-[var(--primary)] bg-[var(--background)] p-4 text-center transition hover:border-[var(--dark-text)];
@@ -191,4 +193,283 @@ input[type="number"]::-webkit-outer-spin-button {
 /* Firefox */
 input[type="number"] {
   appearance: textfield;
+}
+
+@layer components {
+  .proposals-header {
+    @apply px-6 py-8;
+    color: var(--dark-text);
+  }
+
+  .proposals-header h1 {
+    @apply text-4xl;
+  }
+
+  .proposals-header p {
+    @apply mt-2 mb-6;
+    color: var(--muted-text);
+  }
+
+  .proposal-tabs {
+    @apply flex gap-2;
+  }
+
+  .proposal-tab {
+    @apply rounded-full px-4 py-2 text-xs font-extrabold transition-colors;
+    background: var(--white);
+    color: var(--primary);
+  }
+
+  .proposal-tab.is-active {
+    background: var(--primary);
+    color: var(--accent);
+  }
+}
+
+.proposal-card {
+  display: grid;
+  grid-template-columns: 234px minmax(0, 1fr);
+  gap: 22px;
+  padding: 16px;
+  border: 1px solid var(--card-border);
+  border-radius: 18px;
+  background: var(--white);
+  margin-top: 20px;
+}
+
+.proposal-card-image {
+  width: 100%;
+  height: 170px;
+  object-fit: cover;
+  border-radius: 14px;
+  background: var(--light-green);
+}
+
+.proposal-card-content {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.proposal-card-top,
+.proposal-card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.proposal-status {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--background);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.proposal-role,
+.proposal-dates span,
+.proposal-card-bottom p {
+  color: var(--muted-text);
+  font-size: 12px;
+}
+
+.proposal-card-title {
+  margin: 10px 0 4px;
+  color: var(--dark-text);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.proposal-rent {
+  margin: 0;
+  color: var(--primary);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.proposal-rent span {
+  color: var(--muted-text);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.proposal-dates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 10px;
+}
+
+.proposal-dates p {
+  margin: 2px 0 0;
+  color: var(--dark-text);
+  font-size: 13px;
+}
+
+.proposal-card-bottom {
+  margin-top: auto;
+}
+
+.proposal-card-bottom p {
+  margin: 10px 0 0;
+}
+
+.view-proposal-button {
+  padding: 10px 16px;
+  border: 1px solid var(--card-border);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .proposal-card {
+    grid-template-columns: 1fr;
+  }
+
+  .proposal-card-image {
+    height: 200px;
+  }
+}
+
+@layer components {
+  .proposal-detail-page {
+    @apply mx-auto flex w-full max-w-5xl flex-col gap-5 px-6 py-8;
+    color: var(--dark-text);
+  }
+
+  .proposal-detail-alert {
+    @apply flex items-center justify-between gap-4 rounded-xl border px-5 py-3;
+    border-color: var(--card-border);
+    background: var(--white);
+  }
+
+  .proposal-detail-alert-copy {
+    @apply flex flex-col;
+  }
+
+  .proposal-detail-alert-copy strong {
+    @apply text-sm font-extrabold;
+    color: var(--dark-text);
+  }
+
+  .proposal-detail-alert-copy span,
+  .proposal-detail-meta {
+    @apply text-xs;
+    color: var(--muted-text);
+  }
+
+  .proposal-detail-payment-button {
+    @apply rounded-full px-5 py-2 text-xs font-extrabold uppercase;
+    border: 1px solid var(--primary);
+    background: var(--primary);
+    color: var(--white);
+  }
+
+  .proposal-detail-alert-actions {
+    @apply flex gap-2;
+  }
+
+  .proposal-detail-reject-button {
+    @apply rounded-full px-5 py-2 text-xs font-extrabold uppercase;
+    border: 1px solid var(--card-border);
+    background: var(--white);
+    color: var(--dark-text);
+  }
+
+  .proposal-detail-back {
+    @apply text-xs font-semibold;
+    color: var(--primary);
+  }
+
+  .proposal-detail-listing h1 {
+    @apply mt-2 text-2xl font-extrabold;
+    color: var(--primary);
+    letter-spacing: -0.5px;
+  }
+
+  .proposal-detail-description {
+    @apply mt-2 text-sm;
+    color: var(--muted-text);
+  }
+
+  .proposal-detail-image {
+    @apply flex h-64 items-center justify-center rounded-xl border;
+    border-color: var(--card-border);
+    background: var(--light-green);
+    color: var(--muted-text);
+  }
+
+  .proposal-detail-summary {
+    @apply rounded-2xl border p-6;
+    border-color: var(--card-border);
+    background: var(--white);
+  }
+
+  .proposal-detail-badges {
+    @apply mb-5 flex flex-wrap gap-2;
+  }
+
+  .proposal-detail-badge {
+    @apply rounded-full px-3 py-1 text-xs font-bold;
+  }
+
+  .proposal-detail-badge--approval {
+    background: var(--accent);
+    color: var(--primary);
+  }
+
+  .proposal-detail-badge--payment {
+    background: var(--secondary);
+    color: var(--dark-text);
+  }
+
+  .proposal-detail-badge--action {
+    background: #ffe0cc;
+    color: #824522;
+  }
+
+  .proposal-detail-prices {
+    @apply grid grid-cols-2 gap-6;
+  }
+
+  .proposal-detail-label {
+    @apply text-xs;
+    color: var(--muted-text);
+  }
+
+  .proposal-detail-value {
+    @apply mt-1 font-bold;
+    color: var(--dark-text);
+  }
+
+  .proposal-detail-value--price {
+    @apply text-xl;
+    color: var(--primary);
+  }
+
+  .proposal-detail-fields {
+    @apply mt-5 grid grid-cols-3 gap-5 border-t pt-4;
+    border-color: var(--card-border);
+  }
+
+  @media (max-width: 640px) {
+    .proposal-detail-alert {
+      @apply items-start;
+    }
+
+    .proposal-detail-prices,
+    .proposal-detail-fields {
+      @apply grid-cols-1;
+    }
+
+    .proposal-detail-image {
+      @apply h-48;
+    }
+  }
 }
