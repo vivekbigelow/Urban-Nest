@@ -1,0 +1,125 @@
+name: npm audit
+
+on:
+  push:
+    branches:
+      - main
+ 
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    outputs:
+      low: ${{ steps.report.outputs.low }}
+      moderate: ${{ steps.report.outputs.moderate }}
+      high: ${{ steps.report.outputs.high }}
+      critical: ${{ steps.report.outputs.critical }}
+      total: ${{ steps.report.outputs.total }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Run npm audit
+        run: npm audit --json > npm-audit.json
+        continue-on-error: true
+      - name: Report vulnerability counts
+        id: report
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+
+          let report;
+          try {
+            report = JSON.parse(fs.readFileSync('npm-audit.json', 'utf8'));
+          } catch (error) {
+            console.error('npm audit did not produce valid JSON:', error.message);
+            process.exit(1);
+          }
+
+          const vulnerabilities = report.metadata?.vulnerabilities;
+          if (!vulnerabilities) {
+            console.error('npm audit report is missing vulnerability metadata.');
+            process.exit(1);
+          }
+
+          const counts = {
+            low: vulnerabilities.low ?? 0,
+            moderate: vulnerabilities.moderate ?? 0,
+            high: vulnerabilities.high ?? 0,
+            critical: vulnerabilities.critical ?? 0,
+            total: vulnerabilities.total ?? 0,
+          };
+
+          for (const [severity, count] of Object.entries(counts)) {
+            if (!Number.isInteger(count) || count < 0) {
+              console.error(`Invalid ${severity} vulnerability count.`);
+              process.exit(1);
+            }
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `${severity}=${count}\n`);
+          }
+
+          fs.appendFileSync(
+            process.env.GITHUB_STEP_SUMMARY,
+            `## npm audit results\n\n| Severity | Count |\n| --- | ---: |\n| Critical | ${counts.critical} |\n| High | ${counts.high} |\n| Moderate | ${counts.moderate} |\n| Low | ${counts.low} |\n| **Total** | **${counts.total}** |\n`,
+          );
+          NODE
+      - name: Fail on high or critical vulnerabilities
+        if: steps.report.outputs.high != '0' || steps.report.outputs.critical != '0'
+        run: exit 1
+
+  record_metrics:
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.audit.outputs.total != ''
+    needs: audit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Record audit snapshot
+        env:
+          LOW: ${{ needs.audit.outputs.low }}
+          MODERATE: ${{ needs.audit.outputs.moderate }}
+          HIGH: ${{ needs.audit.outputs.high }}
+          CRITICAL: ${{ needs.audit.outputs.critical }}
+          TOTAL: ${{ needs.audit.outputs.total }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git ls-remote --exit-code --heads origin audit-metrics > /dev/null; then
+            git fetch origin audit-metrics
+            git checkout -B audit-metrics origin/audit-metrics
+          else
+            git checkout --orphan audit-metrics
+            git rm -rf .
+          fi
+
+          node <<'NODE'
+          const fs = require('node:fs');
+          const snapshot = {
+            timestamp: new Date().toISOString(),
+            commit: process.env.COMMIT_SHA,
+            vulnerabilities: {
+              low: Number(process.env.LOW),
+              moderate: Number(process.env.MODERATE),
+              high: Number(process.env.HIGH),
+              critical: Number(process.env.CRITICAL),
+              total: Number(process.env.TOTAL),
+            },
+          };
+          fs.appendFileSync('npm-audit-history.jsonl', `${JSON.stringify(snapshot)}\n`);
+          NODE
+
+          git add npm-audit-history.jsonl
+          git commit -m "Record npm audit snapshot [skip ci]"
+          git push origin audit-metrics
