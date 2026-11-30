@@ -8,6 +8,8 @@ export default function Header() {
 
   const isAuthPage = pathname === "/signup" || pathname === "/login";
 
+  console.log("Test");
+
   return (
     <header className="flex items-center justify-between border-b-2 border-zinc-950 px-4 py-4">
       <Link href="/">
