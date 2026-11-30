@@ -1,4 +1,7 @@
-import Link from "next/link";
+"use client";
+
+import Image from "next/image";
+import { useState } from "react";
 import type { Proposal, ProposalListing } from "./proposal-data";
 
 type ProposalDetailsScreenProps = {
@@ -21,6 +24,7 @@ export function ProposalDetailsScreen({
   sellerName,
   viewerRole,
 }: ProposalDetailsScreenProps) {
+  const [photoUnavailable, setPhotoUnavailable] = useState(false);
   const buyerNeedsToPay =
     viewerRole === "buyer" && proposal.action === "Pending Buyer Payment";
 
@@ -31,10 +35,6 @@ export function ProposalDetailsScreen({
 
   return (
     <main className="proposal-detail-page">
-      <Link href="/proposal" className="proposal-detail-back">
-        ← Back to proposals
-      </Link>
-
       {actionNeeded && (
         <section className="proposal-detail-alert">
           <div className="proposal-detail-alert-copy">
@@ -70,31 +70,45 @@ export function ProposalDetailsScreen({
         <p className="proposal-detail-description">{listing.description}</p>
       </section>
 
-      <div className="proposal-detail-image">
-        <img
-          src={listing.imageUrl}
-          alt={listing.title}
-          className="h-full w-full rounded-xl object-cover"
-        />
+      <div className="proposal-detail-image" aria-label="Listing photos">
+        {photoUnavailable ? (
+          <span>Listing photos</span>
+        ) : (
+          <Image
+            src={listing.imageUrl}
+            alt={listing.title}
+            fill
+            className="proposal-detail-image-photo"
+            sizes="(max-width: 640px) 100vw, 960px"
+            onError={() => setPhotoUnavailable(true)}
+          />
+        )}
       </div>
 
       <section className="proposal-detail-summary">
-        <div className="proposal-detail-badges">
-          <span className="proposal-detail-badge proposal-detail-badge--approval">
-            {proposal.status}
-          </span>
-
-          {proposal.action && (
-            <span className="proposal-detail-badge proposal-detail-badge--payment">
-              {proposal.action}
+        <div className="proposal-detail-summary-top">
+          <div className="proposal-detail-badges">
+            <span className="proposal-detail-badge proposal-detail-badge--approval">
+              {proposal.status}
             </span>
-          )}
 
-          {actionNeeded && (
-            <span className="proposal-detail-badge proposal-detail-badge--action">
-              Action Required
-            </span>
-          )}
+            {proposal.action && (
+              <span className="proposal-detail-badge proposal-detail-badge--payment">
+                {proposal.action === "Pending Buyer Payment"
+                  ? "Payment Needed"
+                  : proposal.action}
+              </span>
+            )}
+
+            {actionNeeded && (
+              <span className="proposal-detail-badge proposal-detail-badge--action">
+                Action Required
+              </span>
+            )}
+          </div>
+          <p className="proposal-detail-role">
+            Your role: {viewerRole === "buyer" ? "Buyer" : "Seller"}
+          </p>
         </div>
 
         <div className="proposal-detail-prices">
@@ -125,13 +139,6 @@ export function ProposalDetailsScreen({
             <p className="proposal-detail-label">Move-out</p>
             <p className="proposal-detail-value">
               {formatDate(proposal.moveOutDate)}
-            </p>
-          </div>
-
-          <div>
-            <p className="proposal-detail-label">Your role</p>
-            <p className="proposal-detail-value">
-              {viewerRole === "buyer" ? "Buyer" : "Seller"}
             </p>
           </div>
 
