@@ -46,3 +46,15 @@ export type ListingFormData = {
     cookingSpace: boolean;
   };
 };
+
+
+export enum ListingStatus {
+  AVAILABLE = "Available",
+  UNAVAILABLE = "Unavailable",
+  PURCHASED = "Purchased"
+}
+
+export enum ListingAssociation {
+  ListingCreator = "Listing Creator",
+  ListingBuyer = "Listing Buyer"
+}
