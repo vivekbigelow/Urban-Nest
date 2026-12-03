@@ -19,3 +19,13 @@ export function generateToken() {
   return crypto.randomUUID()
 }
 
+type IUser = {
+  email: string;
+  createDateTime: Date;
+  updatedAt: Date;
+  firstName: string;
+  lastName: string;
+  username: string;
+  id: string;
+}
+

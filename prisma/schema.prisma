@@ -69,8 +69,6 @@ model Proposal {
   listing                listing @relation(fields: [listingId], references:[id])
   proposalAmount         Decimal @db.Decimal(10,2)
   moveInDate             DateTime 
-  durationType           DurationType
-  durationLength         Int
   moveOutDate            DateTime
   proposalStatus         ProposalStatus @default(PROPOSAL_SENT)
   proposalAction         ProposalAction?
@@ -118,8 +116,6 @@ model Sublease {
   subLeaseAmount     Decimal @db.Decimal(10,2)
   subLeaseMoveInDate DateTime
   subLeaseMoveOutDate DateTime
-  subLeaseDurationType DurationType
-  subLeaseDurationLength Int
   createdAt              DateTime @default(now())
   subLeaseStatus         SubleaseStatus @default(ACTIVE)
   @@map("sublease")
