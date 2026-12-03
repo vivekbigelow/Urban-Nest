@@ -158,8 +158,6 @@ export default function ListingDetails() {
         )}
 
         <div className="mx-auto w-full max-w-280 px-4 pt-1">
-          <h1>{listing.listingTitle}</h1>
-          <p className="text-[#66716E]"> {listing.listingDescription}</p>
           {ui.banner && (
             <div className="mb-4 flex items-center justify-between rounded-2xl bg-white px-5 py-3">
               <div>
@@ -173,12 +171,12 @@ export default function ListingDetails() {
           )}
 
           <div className="flex items-center justify-between">
-            <h1 className="text-4xl">{listing.leaseTitle}</h1>
+            <h1 className="text-4xl">{listing.listingTitle}</h1>
             <span className={`rounded-full px-3 py-1 text-sm font-semibold text-(--dark-text) ${ui.badge === "Unavailable" ? "" : "bg-(--accent)"}`}>
               {ui.badge}
             </span>
           </div>
-          <p className="text-[#66716E]"> {listing.leaseDescription}</p>
+          <p className="text-[#66716E]"> {listing.listingDescription}</p>
 
           <div className="mt-4 flex flex-wrap items-center gap-3">
             {ui.proposalButton !== "hidden" && (
@@ -376,8 +374,8 @@ export default function ListingDetails() {
           </div>
         </section>
       </div>
-      {showProposal && <ProposalModal listingTitle={listing.leaseTitle} onClose={() => setShowProposal(false)} onSubmit={handleProposalSubmit} />}
-      {showPayment && <PaymentModal listingTitle={listing.leaseTitle} amount={scenario.proposal?.proposedMonthlyAmount ?? 0} onClose={() => setShowPayment(false)} onSubmit={handlePaymentResult} />}
+      {showProposal && <ProposalModal listingTitle={listing.listingTitle} onClose={() => setShowProposal(false)} onSubmit={handleProposalSubmit} />}
+      {showPayment && <PaymentModal listingTitle={listing.listingTitle} amount={scenario.proposal?.proposedMonthlyAmount ?? 0} onClose={() => setShowPayment(false)} onSubmit={handlePaymentResult} />}
     </>
   );
 }
