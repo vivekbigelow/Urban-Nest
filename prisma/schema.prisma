@@ -34,23 +34,23 @@ model listing {
   listingTitle           String
   listingDescription     String
   subleaseDurationMonths Int?
-  isIndefinite           Boolean  @default(false)
+  isIndefinite           Boolean    @default(false)
   unitType               String
   livingSpaceType        String
   additionalRoomCount    Int
   listingRoomCount       Int
   tenantCount            Int
   bathRoomCount          Int
-  unitStatus             String   @default("Available")
+  unitStatus             String     @default("Available")
   street                 String
   city                   String
   state                  String
   zipCode                String
-  freeWifi               Boolean? @default(false)
-  freeParking            Boolean? @default(false)
-  petFriendly            Boolean? @default(false)
-  washerDryer            Boolean? @default(false)
-  cookingSpace           Boolean? @default(false)
+  freeWifi               Boolean?   @default(false)
+  freeParking            Boolean?   @default(false)
+  petFriendly            Boolean?   @default(false)
+  washerDryer            Boolean?   @default(false)
+  cookingSpace           Boolean?   @default(false)
   imageRefs              String[]
   proposals              Proposal[]
   subleases              Sublease[]
