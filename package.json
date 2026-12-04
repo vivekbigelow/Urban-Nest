@@ -5,12 +5,15 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "vercel-build": "prisma generate & prisma migrate deploy && next build",
+    "prisma-changes": "prisma generate & prisma migrate deploy",
     "start": "next start",
     "lint": "eslint",
     "test": "jest",
     "duplication": "jscpd app backend --reporters html,console",
     "dependency-graph": "depcruise app backend --output-type json > metrics/dependency-graph.json",
-    "instability": "npm run dependency-graph && node metrics/scripts/calculate-instability.ts"
+    "instability": "npm run dependency-graph && node metrics/scripts/calculate-instability.ts",
+    "test:coverage": "jest --coverage"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.0",
@@ -28,6 +31,7 @@
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.13",
     "@types/bcrypt": "^6.0.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^20.19.43",

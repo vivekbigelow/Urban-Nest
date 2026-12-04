@@ -6,7 +6,9 @@ export async function uploadListingPhotos(
 ): Promise<string[]> {
   const imageRefs: string[] = [];
   for (const photo of photos) {
-    const extension = photo.name.split(".").pop() || "jpg";
+    const extension = photo.name.includes(".")
+      ? photo.name.split(".").pop() || "jpg"
+      : "jpg";
 
     const fileName = `${crypto.randomUUID()}.${extension}`;
 
