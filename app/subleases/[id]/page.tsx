@@ -1,21 +1,13 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import {
-  formatDate,
-  Sublease,
-  mockSubleaseUsers,
-  mockSubleases,
-} from "../../types/sublease";
+import { formatDate, Sublease } from "../../types/sublease";
 import { useEffect, useState } from "react";
 import useAuthProvider from "@/app/providers/useAuthProvider";
 import Link from "next/link";
 
 export default function SubleaseDetailsPage() {
   const { id } = useParams();
-  const mockSublease = mockSubleases.filter(
-    (sublease) => sublease.id === id,
-  )[0];
   const [sublease, setSublease] = useState<Sublease | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -34,8 +26,12 @@ export default function SubleaseDetailsPage() {
     async function fetchSublease() {
       try {
         // Need to fetch the sublease here once the API endpoint is created
-
-        setSublease(mockSublease);
+        const response = await fetch(`/api/User/sublease/${id}`);
+        if (!response.ok) {
+          throw new Error("Failed to fetch sublease.");
+        }
+        const result = await response.json();
+        setSublease(result.data);
       } catch (error) {
         console.error(error);
       } finally {
@@ -43,7 +39,7 @@ export default function SubleaseDetailsPage() {
       }
     }
     fetchSublease();
-  }, [id, mockSublease]);
+  }, [id]);
 
   const includedAmenities = [
     sublease?.listing.freeWifi && "Free Wi-Fi",
@@ -73,9 +69,9 @@ export default function SubleaseDetailsPage() {
           {sublease?.listing.state} {sublease?.listing.zipCode}
         </p>
         <span
-          className={`w-fit rounded-full px-3 py-1 text-sm font-semibold text-(--dark-text) ${sublease?.status === "Active" ? "bg-(--accent)" : "bg-(--secondary)"}`}
+          className={`w-fit rounded-full px-3 py-1 text-sm font-semibold text-(--dark-text) ${sublease?.subLeaseStatus.toLowerCase() === "active" ? "bg-(--accent)" : "bg-(--secondary)"}`}
         >
-          {sublease?.status}
+          {sublease?.subLeaseStatus}
         </span>
       </div>
       <img
@@ -85,40 +81,36 @@ export default function SubleaseDetailsPage() {
       />
       <section className="card-container my-3">
         <h1 className="text-3xl font-bold text-[var(--primary)]">
-          ${sublease?.monthlyAmount} USD / month
+          ${sublease?.subLeaseAmount} USD / month
         </h1>
         <div className="flex justify-between gap-10">
           <div className="flex flex-col gap-1">
             <p className=" text-[var(--primary)]">Tenant / Buyer</p>
             <p className="text-lg">
-              {
-                Object.values(mockSubleaseUsers).find(
-                  (user) => user.id === sublease?.buyerId,
-                )?.name
-              }
+              {sublease?.buyer.firstName + " " + sublease?.buyer.lastName}
             </p>
           </div>
           <div className="flex flex-col gap-1">
             <p className=" text-[var(--primary)]">Seller</p>
             <p className="text-lg">
-              {
-                Object.values(mockSubleaseUsers).find(
-                  (user) => user.id === sublease?.sellerId,
-                )?.name
-              }
+              {sublease?.seller.firstName + " " + sublease?.seller.lastName}
             </p>
           </div>
 
           <div className="flex flex-col gap-1">
             <p className=" text-[var(--primary)]">Move In Date</p>
             <p className="text-lg">
-              {sublease?.moveInDate ? formatDate(sublease?.moveInDate) : ""}
+              {sublease?.subLeaseMoveInDate
+                ? formatDate(sublease?.subLeaseMoveInDate)
+                : ""}
             </p>
           </div>
           <div className="flex flex-col gap-1">
             <p className=" text-[var(--primary)]">Move Out Date</p>
             <p className="text-lg">
-              {sublease?.moveOutDate ? formatDate(sublease?.moveOutDate) : ""}
+              {sublease?.subLeaseMoveOutDate
+                ? formatDate(sublease?.subLeaseMoveOutDate)
+                : ""}
             </p>
           </div>
         </div>
@@ -144,8 +136,11 @@ export default function SubleaseDetailsPage() {
         </div>
         <div>
           <p className="text-xl font-bold">Included</p>
-
-          <p className="mt-6 text-lg">{includedAmenities.join(" · ")}</p>
+          {includedAmenities.length > 0 ? (
+            <p className="mt-6 text-lg">{includedAmenities.join(" · ")}</p>
+          ) : (
+            <p className="mt-6 text-lg">No included amenities</p>
+          )}
         </div>
       </section>
     </div>

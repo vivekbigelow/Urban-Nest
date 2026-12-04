@@ -2,7 +2,7 @@
 import { useRouter } from "next/navigation";
 import useAuthProvider from "../providers/useAuthProvider";
 import { useEffect, useState } from "react";
-import { Sublease, mockSubleaseUsers, mockSubleases } from "../types/sublease";
+import { Sublease } from "../types/sublease";
 import SubleaseCard from "../components/SubleaseCard";
 
 export default function SubleasesPage() {
@@ -23,30 +23,16 @@ export default function SubleasesPage() {
   const [role, setRole] = useState("buyer");
   const [status, setStatus] = useState("active");
 
-  const mockUser = mockSubleaseUsers.alex;
-
   useEffect(() => {
     async function fetchSubleases() {
       try {
         // Will need to use the user id to fetch the sublease data when the api endpoints exist.
-        if (role === "buyer") {
-          setSubleases(
-            mockSubleases.filter(
-              (sublease) =>
-                sublease.buyerId === mockUser.id &&
-                sublease.status.toLowerCase() === status,
-            ),
-          );
+        const response = await fetch("/api/User/subleases");
+        if (!response.ok) {
+          throw new Error("Failed to fetch subleases.");
         }
-        if (role === "seller") {
-          setSubleases(
-            mockSubleases.filter(
-              (sublease) =>
-                sublease.sellerId === mockUser.id &&
-                sublease.status.toLowerCase() === status,
-            ),
-          );
-        }
+        const result = await response.json();
+        setSubleases(result.data);
       } catch (error) {
         console.error(error);
       } finally {
@@ -55,7 +41,21 @@ export default function SubleasesPage() {
     }
 
     fetchSubleases();
-  }, [mockUser, role, status]);
+  }, [user]);
+
+  const filteredSubleases = subleases.filter((sublease) => {
+    const matchesRole =
+      role === "buyer"
+        ? sublease.association === "Buyer"
+        : sublease.association === "Seller";
+
+    const matchesStatus =
+      status === "active"
+        ? sublease.subLeaseStatus.toLowerCase() === "active"
+        : sublease.subLeaseStatus.toLowerCase() === "inactive";
+
+    return matchesRole && matchesStatus;
+  });
 
   if (loading) {
     return <p>Loading your subleases...</p>;
@@ -135,8 +135,8 @@ export default function SubleasesPage() {
           </fieldset>
         </div>
         <div className="flex flex-wrap w-full gap-2">
-          {subleases.length > 0 ? (
-            subleases.map((sublease) => (
+          {filteredSubleases.length > 0 ? (
+            filteredSubleases.map((sublease) => (
               <SubleaseCard key={sublease.id} sublease={sublease} />
             ))
           ) : (

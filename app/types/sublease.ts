@@ -5,23 +5,24 @@ export type Sublease = {
   proposalId: string;
   buyerId: string;
   sellerId: string;
-  status: string;
-  monthlyAmount: number;
-  moveInDate: string;
-  moveOutDate: string;
+  subLeaseStatus: string;
+  subLeaseAmount: number;
+  subLeaseMoveInDate: string;
+  subLeaseMoveOutDate: string;
   approvalDate: string;
+  association: string;
   listing: Listing;
+  buyer: { firstName: string; lastName: string };
+  seller: { firstName: string; lastName: string };
 };
 
 export function formatDate(dateString: string): string {
-  const [year, month, day] = dateString.split("-");
-
-  const date = new Date(Number(year), Number(month) - 1, Number(day));
-
+  const date = new Date(dateString);
   return date.toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
+    timeZone: "UTC",
   });
 }
 
@@ -36,12 +37,15 @@ export const mockSubleases: Sublease[] = [
     id: "UN-SL-1042",
     proposalId: "prop_completed_01",
 
+    association: "Buyer",
+    buyer: { firstName: "Alex", lastName: "Morgan" },
+    seller: { firstName: "Alex", lastName: "Morgan" },
     buyerId: "usr_alex",
     sellerId: "usr_jamie",
-    status: "Active",
-    monthlyAmount: 900,
-    moveInDate: "2026-11-01",
-    moveOutDate: "2027-04-30",
+    subLeaseStatus: "Active",
+    subLeaseAmount: 900,
+    subLeaseMoveInDate: "2026-11-01",
+    subLeaseMoveOutDate: "2027-04-30",
     approvalDate: "2026-10-28T14:00:00Z",
     listing: {
       id: "lst_private_room",
@@ -106,10 +110,13 @@ export const mockSubleases: Sublease[] = [
     },
     buyerId: "usr_alex",
     sellerId: "usr_casey",
-    status: "Inactive",
-    monthlyAmount: 1100,
-    moveInDate: "2025-12-01",
-    moveOutDate: "2026-05-31",
+    buyer: { firstName: "Alex", lastName: "Morgan" },
+    seller: { firstName: "Alex", lastName: "Morgan" },
+    subLeaseStatus: "Inactive",
+    subLeaseAmount: 1100,
+    subLeaseMoveInDate: "2025-12-01",
+    subLeaseMoveOutDate: "2026-05-31",
     approvalDate: "2026-10-28T15:00:00Z",
+    association: "Buyer",
   },
 ];
