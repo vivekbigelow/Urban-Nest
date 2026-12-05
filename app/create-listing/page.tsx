@@ -142,14 +142,14 @@ export default function CreateListingPage() {
   const router = useRouter();
 
   const {
-    state: { user, isAuthenticated },
+    state: { user, isAuthenticated, isLoading },
   } = useAuthProvider();
 
   React.useEffect(() => {
-    if (!isAuthenticated) {
-      router.push("/login");
+    if (!isLoading && !isAuthenticated) {
+      router.replace("/login");
     }
-  }, [isAuthenticated, router]);
+  }, [isAuthenticated, isLoading, router]);
 
   // Create state variables and functions to collect input from form.
   const [formData, setFormData] = useState<ListingFormData>(initialFormData);
@@ -324,6 +324,10 @@ export default function CreateListingPage() {
     }
   }
 
+  if (isLoading) {
+    return <div>Loading...</div>;
+  }
+
   return (
     <div className="mx-auto w-full max-w-3xl">
       <div className="mb-10 flex flex-col gap-4">
@@ -480,9 +484,10 @@ export default function CreateListingPage() {
             <label htmlFor="unitType">Unit Type *</label>
             <select
               className={`select-field 
-                ${formData.unitType === ""
-                  ? "text-[var(--muted-text)]"
-                  : "text-[var(--input-text)]"
+                ${
+                  formData.unitType === ""
+                    ? "text-[var(--muted-text)]"
+                    : "text-[var(--input-text)]"
                 }`}
               id="unitType"
               name="unitType"
@@ -702,10 +707,11 @@ export default function CreateListingPage() {
                 name="address.state"
                 value={formData.address.state}
                 onChange={handleChange}
-                className={`select-field ${formData.address.state === ""
-                  ? "text-[var(--muted-text)]"
-                  : "text-[var(--input-text)]"
-                  }`}
+                className={`select-field ${
+                  formData.address.state === ""
+                    ? "text-[var(--muted-text)]"
+                    : "text-[var(--input-text)]"
+                }`}
                 required
               >
                 <option className="option-item-placeholder" value="" disabled>

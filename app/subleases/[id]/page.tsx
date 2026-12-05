@@ -13,19 +13,18 @@ export default function SubleaseDetailsPage() {
 
   const router = useRouter();
   const {
-    state: { isAuthenticated },
+    state: { isAuthenticated, isLoading },
   } = useAuthProvider();
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      router.push("/login");
+    if (!isLoading && !isAuthenticated) {
+      router.replace("/login");
     }
-  }, [isAuthenticated, router]);
+  }, [isAuthenticated, isLoading, router]);
 
   useEffect(() => {
     async function fetchSublease() {
       try {
-        // Need to fetch the sublease here once the API endpoint is created
         const response = await fetch(`/api/User/sublease/${id}`);
         if (!response.ok) {
           throw new Error("Failed to fetch sublease.");
@@ -49,6 +48,9 @@ export default function SubleaseDetailsPage() {
     sublease?.listing.cookingSpace && "Cooking Space",
   ].filter(Boolean);
 
+  if (isLoading) {
+    return <div>Loading...</div>;
+  }
   if (loading) {
     return <p>Loading...</p>;
   }

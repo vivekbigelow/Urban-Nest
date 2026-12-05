@@ -8,14 +8,23 @@ import Listings from "./components/Listings";
 export default function Home() {
   const router = useRouter();
   const {
-    state: { user, isAuthenticated },
+    state: { user, isAuthenticated, isLoading },
   } = useAuthProvider();
 
   React.useEffect(() => {
-    if (!isAuthenticated) {
-      router.push("/login");
+    if (!isLoading && !isAuthenticated) {
+      router.replace("/login");
     }
-  }, [isAuthenticated, router]);
+  }, [isAuthenticated, isLoading, router]);
+
+  if (isLoading) {
+    return <div>Loading...</div>;
+  }
+
+  if (!isAuthenticated) {
+    return null;
+  }
+
   return (
     <div>
       <h1 style={{ ...v1SharedVariables.typography.typeScale.display }}>

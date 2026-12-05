@@ -13,14 +13,14 @@ export default function Listings() {
 
   const router = useRouter();
   const {
-    state: { isAuthenticated },
+    state: { isAuthenticated, isLoading },
   } = useAuthProvider();
 
   React.useEffect(() => {
-    if (!isAuthenticated) {
-      router.push("/login");
+    if (!isLoading && !isAuthenticated) {
+      router.replace("/login");
     }
-  }, [isAuthenticated, router]);
+  }, [isAuthenticated, isLoading, router]);
 
   useEffect(() => {
     async function fetchListings() {
@@ -40,6 +40,10 @@ export default function Listings() {
     }
     fetchListings();
   }, []);
+
+  if (isLoading) {
+    return <div>Loading...</div>;
+  }
 
   if (loading) {
     return <p>Loading listings...</p>;

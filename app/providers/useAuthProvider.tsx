@@ -1,123 +1,143 @@
-'use client'
-import React from "react"
-import { IUser } from "../types/userTypes"
-import { baseFetchOption, BASE_LOCAL_URL_PATH } from "../types/globalTypes"
-import { usePathname } from "next/navigation"
-import { IAuthResponse } from "../types/authTypes"
-import { IAuthUserResponse } from "../types/userTypes"
+"use client";
+import React from "react";
+import { IUser, IAuthUserResponse } from "../types/userTypes";
+import { baseFetchOption, BASE_LOCAL_URL_PATH } from "../types/globalTypes";
+import { usePathname } from "next/navigation";
+import { IAuthResponse } from "../types/authTypes";
 
-
-const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming
-const isReload = navigation?.type === "reload"
+const navigation = performance.getEntriesByType(
+  "navigation",
+)[0] as PerformanceNavigationTiming;
+const isReload = navigation?.type === "reload";
 
 type IUserState = {
-    user: IUser | undefined,
-    isAuthenticated: boolean
-}
+  user: IUser | undefined;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+};
 
 type IAuthState = {
-    state: IUserState,
-    dispatch: React.ActionDispatch<[action: IAction]>
-}
-
-const getUser = async (): Promise<IAuthUserResponse> => {
-    const res = await fetch(`${BASE_LOCAL_URL_PATH}/api/me`, {
-        method: "GET",
-        ...baseFetchOption
-    })
-
-    const data: IAuthUserResponse = await res.json()
-
-    return data;
-}
-const getAuth = async (): Promise<IAuthResponse> => {
-    const res = await fetch(`${BASE_LOCAL_URL_PATH}/api/auth`, {
-        method: "GET",
-        ...baseFetchOption
-    })
-
-    const data: IAuthResponse = await res.json()
-
-    return data;
-}
-const initialUserState: IUserState = {
-    user: undefined,
-    isAuthenticated: isReload ? (await getAuth()).data?.isAuthenticated ?? false : false
-}
-
-const initialAuthState: IAuthState = {
-    state: initialUserState,
-    dispatch: () => undefined
-}
+  state: IUserState;
+  dispatch: React.ActionDispatch<[action: IAction]>;
+};
 
 type IAction =
-    { type: "updateUser", payload: IUser }
-    | { type: "logout" }
-    | { type: "updateAuth", payload: boolean }
+  | { type: "updateUser"; payload: IUser }
+  | { type: "logout" }
+  | { type: "updateAuth"; payload: boolean }
+  | { type: "finishLoading" };
 
+const getUser = async (signal?: AbortSignal): Promise<IAuthUserResponse> => {
+  const res = await fetch(`${BASE_LOCAL_URL_PATH}/api/me`, {
+    method: "GET",
+    ...baseFetchOption,
+    credentials: "include",
+    cache: "no-store",
+    signal,
+  });
 
+  return await res.json();
+};
+
+const getAuth = async (): Promise<IAuthResponse> => {
+  const res = await fetch(`${BASE_LOCAL_URL_PATH}/api/auth`, {
+    method: "GET",
+    ...baseFetchOption,
+  });
+
+  const data: IAuthResponse = await res.json();
+
+  return data;
+};
+const initialUserState: IUserState = {
+  user: undefined,
+  isAuthenticated: false,
+  isLoading: true,
+};
 
 const reducer = (current: IUserState, action: IAction): IUserState => {
-    switch (action.type) {
-        case "updateUser":
-            const res = { ...current, user: action.payload }
-            return res
+  switch (action.type) {
+    case "updateUser":
+      const res = { ...current, user: action.payload, isAuthenticated: true };
+      return res;
 
-        case "logout":
-            return {
-                ...current,
+    case "logout":
+      return {
+        ...current,
 
-                //Will update sesion cookie to delete later
-                user: undefined,
-                isAuthenticated: false
-            };
+        //Will update sesion cookie to delete later
+        user: undefined,
+        isAuthenticated: false,
+      };
 
-
-        case "updateAuth": {
-            return { ...current, isAuthenticated: action.payload }
-        }
-
+    case "updateAuth": {
+      return {
+        ...current,
+        isAuthenticated: action.payload,
+        user: action.payload ? current.user : undefined,
+      };
     }
-}
 
+    case "finishLoading":
+      return {
+        ...current,
+        isLoading: false,
+      };
 
-const AuthContext = React.createContext<IAuthState>(initialAuthState)
+    default:
+      return current;
+  }
+};
 
+const initialAuthState: IAuthState = {
+  state: initialUserState,
+  dispatch: () => undefined,
+};
+
+const AuthContext = React.createContext<IAuthState>(initialAuthState);
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-    const [state, dispatch] = React.useReducer(reducer, initialUserState)
-    const pathname = usePathname();
-    const isLoggedinAndReg =
-        pathname !== "/login" && pathname !== "/register"
+  const [state, dispatch] = React.useReducer(reducer, initialUserState);
+  const pathname = usePathname();
+  const isLoggedinAndReg = pathname !== "/login" && pathname !== "/register";
 
-    React.useEffect(() => {
+  React.useEffect(() => {
+    const controller = new AbortController();
 
-        const handleAuth = async () => {
-            const res = await getAuth()
-            const { data: authData } = res
-            if (authData?.isAuthenticated) {
-                dispatch({ type: "updateAuth", payload: authData.isAuthenticated })
-                const userData = await getUser()
-                const { data } = userData
-                if (data?.user) {
-                    dispatch({ type: "updateUser", payload: data?.user })
-                }
-            }
+    const handleAuth = async () => {
+      try {
+        const res = await getUser(controller.signal);
+        if (res.data?.user) {
+          dispatch({
+            type: "updateUser",
+            payload: res.data.user,
+          });
+        } else {
+          dispatch({ type: "logout" });
         }
-        handleAuth()
-    }, [isLoggedinAndReg])
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          console.error("Authentication check failed:", error);
+          dispatch({ type: "logout" });
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          dispatch({ type: "finishLoading" });
+        }
+      }
+    };
 
+    handleAuth();
+    //return () => controller.abort();
+  }, [pathname, isLoggedinAndReg]);
 
-    return (
-        <AuthContext.Provider value={{ state, dispatch }}>
-            {children}
-        </AuthContext.Provider>
-    )
-
-}
-
+  return (
+    <AuthContext.Provider value={{ state, dispatch }}>
+      {children}
+    </AuthContext.Provider>
+  );
+};
 
 export default function useAuth() {
-    return React.useContext(AuthContext)
-
+  return React.useContext(AuthContext);
 }

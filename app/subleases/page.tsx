@@ -10,14 +10,14 @@ export default function SubleasesPage() {
   const router = useRouter();
 
   const {
-    state: { user, isAuthenticated },
+    state: { user, isAuthenticated, isLoading },
   } = useAuthProvider();
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      router.push("/login");
+    if (!isLoading && !isAuthenticated) {
+      router.replace("/login");
     }
-  }, [isAuthenticated, router]);
+  }, [isAuthenticated, isLoading, router]);
   const [subleases, setSubleases] = useState<Sublease[]>([]);
   const [loading, setLoading] = useState(true);
   const [role, setRole] = useState("buyer");
@@ -26,7 +26,6 @@ export default function SubleasesPage() {
   useEffect(() => {
     async function fetchSubleases() {
       try {
-        // Will need to use the user id to fetch the sublease data when the api endpoints exist.
         const response = await fetch("/api/User/subleases");
         if (!response.ok) {
           throw new Error("Failed to fetch subleases.");
@@ -57,6 +56,9 @@ export default function SubleasesPage() {
     return matchesRole && matchesStatus;
   });
 
+  if (isLoading) {
+    return <div>Loading...</div>;
+  }
   if (loading) {
     return <p>Loading your subleases...</p>;
   }
