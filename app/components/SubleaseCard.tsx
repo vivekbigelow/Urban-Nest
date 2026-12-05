@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { formatDate, Sublease, mockSubleaseUsers } from "../types/sublease";
+import { formatDate, Sublease } from "../types/sublease";
 
 type Props = { sublease: Sublease };
 
