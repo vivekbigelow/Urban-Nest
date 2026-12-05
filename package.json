@@ -6,9 +6,14 @@
     "dev": "next dev",
     "build": "next build",
     "vercel-build": "prisma generate & prisma migrate deploy && next build",
+    "prisma-changes": "prisma generate & prisma migrate deploy",
     "start": "next start",
     "lint": "eslint",
-    "test": "jest"
+    "test": "jest",
+    "duplication": "jscpd app backend --reporters html,console",
+    "dependency-graph": "depcruise app backend --output-type json > metrics/dependency-graph.json",
+    "instability": "npm run dependency-graph && node metrics/scripts/calculate-instability.ts",
+    "test:coverage": "jest --coverage"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.0",
@@ -26,19 +31,29 @@
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.13",
     "@types/bcrypt": "^6.0.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^20.19.43",
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "dependency-cruiser": "^18.9.0",
     "eslint": "^9",
     "eslint-config-next": "16.3.3",
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
+    "jscpd": "^5.4.3",
     "prisma": "^7.10.0",
     "tailwindcss": "^4",
     "ts-node": "^10.9.2",
     "typescript": "^5"
+  },
+  "allowScripts": {
+    "bcrypt@6.0.0": true,
+    "prisma": true,
+    "@prisma/engines": true,
+    "@parcel/watcher@2.6.0": true,
+    "unrs-resolver": true
   }
 }

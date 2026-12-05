@@ -17,7 +17,10 @@ model User {
   username       String     @unique
   id             String     @id @default(uuid()) @db.Uuid
   listings       listing[]
-
+  sentProposals   Proposal[] @relation("ProposalSender")
+  receivedProposals   Proposal[] @relation("ProposalSeller") 
+  subleasesBought Sublease[] @relation("SubleasesBought")
+  subleasesSold Sublease[] @relation ("SubleasesSold")
   @@map("users")
 }
 
@@ -28,26 +31,93 @@ model listing {
   userId                 String   @db.Uuid
   created_at             DateTime @default(now()) @db.Timestamptz(6)
   monthlyRentPrice       Decimal  @db.Decimal(10, 2)
-  leaseTitle             String
-  leaseDescription       String
+  listingTitle           String
+  listingDescription     String
   subleaseDurationMonths Int?
-  isIndefinite           Boolean  @default(false)
+  isIndefinite           Boolean    @default(false)
   unitType               String
   livingSpaceType        String
   additionalRoomCount    Int
-  subleaseRoomCount      Int
+  listingRoomCount       Int
   tenantCount            Int
   bathRoomCount          Int
-  unitStatus             String   @default("Available")
+  unitStatus             String     @default("Available")
   street                 String
   city                   String
   state                  String
   zipCode                String
-  freeWifi               Boolean? @default(false)
-  freeParking            Boolean? @default(false)
-  petFriendly            Boolean? @default(false)
-  washerDryer            Boolean? @default(false)
-  cookingSpace           Boolean? @default(false)
+  freeWifi               Boolean?   @default(false)
+  freeParking            Boolean?   @default(false)
+  petFriendly            Boolean?   @default(false)
+  washerDryer            Boolean?   @default(false)
+  cookingSpace           Boolean?   @default(false)
   imageRefs              String[]
+  proposals              Proposal[]
+  subleases              Sublease[]
   users                  User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+
+model Proposal {
+  id                     String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid 
+  senderId               String @db.Uuid 
+  sender                 User @relation( "ProposalSender", fields:[senderId], references:[id])
+  sellerId               String @db.Uuid 
+  seller                 User @relation("ProposalSeller", fields :[sellerId], references:[id])
+  createDatetime         DateTime @default(now()) 
+  listingId              String @db.Uuid
+  listing                listing @relation(fields: [listingId], references:[id])
+  proposalAmount         Decimal @db.Decimal(10,2)
+  moveInDate             DateTime 
+  moveOutDate            DateTime
+  proposalStatus         ProposalStatus @default(PROPOSAL_SENT)
+  proposalAction         ProposalAction?
+  sellerResponseDate     DateTime?
+  conditionalApprovalDate DateTime?
+  proposalAcceptDate      DateTime?
+  sublease                Sublease?
+  @@map("proposal")
+}
+
+
+enum ProposalAction {
+  PENDING_SELLER_RESPONSE
+  PAYMENT_NEEDED
+}
+
+enum ProposalStatus{
+  PROPOSAL_SENT
+  CONDITIONAL_APPROVAL
+  REJECTED
+  PAYMENT_FAILED
+  ACCEPTED
+}
+enum DurationType {
+  DAYS
+  WEEKS
+  MONTHS
+}
+
+enum SubleaseStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model Sublease {
+  id                 String @id @db.Uuid @default(dbgenerated("gen_random_uuid()"))
+  proposalId         String @db.Uuid @unique
+  proposal           Proposal @relation(fields : [proposalId], references : [id])
+  listingId          String @db.Uuid
+  listing            listing @relation(fields : [listingId], references : [id])
+  buyerId            String @db.Uuid
+  buyer              User   @relation ("SubleasesBought",fields :[buyerId], references :[id])
+  sellerId           String @db.Uuid 
+  seller             User   @relation("SubleasesSold", fields :[sellerId], references : [id])
+  subLeaseAmount     Decimal @db.Decimal(10,2)
+  subLeaseMoveInDate DateTime
+  subLeaseMoveOutDate DateTime
+  createdAt              DateTime @default(now())
+  subLeaseStatus         SubleaseStatus @default(ACTIVE)
+  @@map("sublease")
+
 }

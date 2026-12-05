@@ -20,7 +20,8 @@ type IBaseFetchOptions = {
   };
   credentials: RequestCredentials;
 };
-export const BASE_LOCAL_URL_PATH = "http://localhost:3000";
+export const BASE_LOCAL_URL_PATH =
+  process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
 
 export const baseFetchOption: IBaseFetchOptions = {
   headers: {

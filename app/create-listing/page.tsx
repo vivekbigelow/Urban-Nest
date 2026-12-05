@@ -10,14 +10,14 @@ import { FieldErrors, IQueryResponse } from "../types/globalTypes";
 import { ListingFormData } from "../types/listing";
 
 const initialFormData: ListingFormData = {
-  leaseTitle: "",
-  leaseDescription: "",
+  listingTitle: "",
+  listingDescription: "",
   unitType: "",
   livingSpaceType: "PrivateSpace",
   subleaseDurationMonths: "",
   isIndefinite: false,
   monthlyRentPrice: "",
-  subleaseRoomCount: "1",
+  listingRoomCount: "1",
   additionalRoomCount: "0",
   tenantCount: "0",
   bathRoomCount: "1",
@@ -44,8 +44,8 @@ type SpaceField = {
 
 const spaceDetails: SpaceField[] = [
   {
-    name: "subleaseRoomCount",
-    label: "Rooms being subleased",
+    name: "listingRoomCount",
+    label: "Rooms being Listed",
     description: "Rooms you're offering in this listing. Minimum 1.",
     min: 1,
   },
@@ -142,14 +142,14 @@ export default function CreateListingPage() {
   const router = useRouter();
 
   const {
-    state: { user, isAuthenticated },
+    state: { user, isAuthenticated, isLoading },
   } = useAuthProvider();
 
   React.useEffect(() => {
-    if (!isAuthenticated) {
-      router.push("/login");
+    if (!isLoading && !isAuthenticated) {
+      router.replace("/login");
     }
-  }, [isAuthenticated, router]);
+  }, [isAuthenticated, isLoading, router]);
 
   // Create state variables and functions to collect input from form.
   const [formData, setFormData] = useState<ListingFormData>(initialFormData);
@@ -254,7 +254,7 @@ export default function CreateListingPage() {
         ...formData,
         monthlyRentPrice: rent,
         subleaseDurationMonths: formData.isIndefinite ? null : duration,
-        subleaseRoomCount: Number(formData.subleaseRoomCount),
+        listingRoomCount: Number(formData.listingRoomCount),
         additionalRoomCount: Number(formData.additionalRoomCount),
         bathRoomCount: Number(formData.bathRoomCount),
         tenantCount: Number(formData.tenantCount),
@@ -324,6 +324,10 @@ export default function CreateListingPage() {
     }
   }
 
+  if (isLoading) {
+    return <div>Loading...</div>;
+  }
+
   return (
     <div className="mx-auto w-full max-w-3xl">
       <div className="mb-10 flex flex-col gap-4">
@@ -338,22 +342,22 @@ export default function CreateListingPage() {
       >
         <FormSection
           title="Listing Details"
-          description="Start with the essentials about your sublease."
+          description="Start with the essentials about your listing."
         >
-          {/* Lease Title */}
+          {/* Listing Title */}
           <div className="form-item">
-            <label htmlFor="leaseTitle">Lease Title *</label>
+            <label htmlFor="listingTitle">Listing Title *</label>
             <input
-              id="leaseTitle"
-              name="leaseTitle"
-              value={formData.leaseTitle}
+              id="listingTitle"
+              name="listingTitle"
+              value={formData.listingTitle}
               onChange={handleChange}
               type="text"
               placeholder="e.g. Private Room Near Campus"
               required
               className="input-field"
             />
-            {fieldErrors.leaseTitle?.map((error, index) => (
+            {fieldErrors.listingTitle?.map((error, index) => (
               <p
                 key={`${error}-${index}`}
                 className="mt-2 text-sm text-red-600"
@@ -363,20 +367,20 @@ export default function CreateListingPage() {
             ))}
           </div>
 
-          {/* Lease Description */}
+          {/* Listing Description */}
           <div className="form-item">
-            <label htmlFor="leaseDescription">Lease Description *</label>
+            <label htmlFor="listingDescription">Listing Description *</label>
             <textarea
-              id="leaseDescription"
-              name="leaseDescription"
+              id="listingDescription"
+              name="listingDescription"
               onChange={handleChange}
-              value={formData.leaseDescription}
+              value={formData.listingDescription}
               required
               rows={3}
               placeholder="Describe the unit, the room you're offering, and when it’s available…"
               className="input-field"
             />
-            {fieldErrors.leaseDescription?.map((error, index) => (
+            {fieldErrors.listingDescription?.map((error, index) => (
               <p
                 key={`${error}-${index}`}
                 className="mt-2 text-sm text-red-600"
@@ -479,11 +483,12 @@ export default function CreateListingPage() {
           <div className="form-item">
             <label htmlFor="unitType">Unit Type *</label>
             <select
-              className={`select-field ${
-                formData.unitType === ""
-                  ? "text-[var(--muted-text)]"
-                  : "text-[var(--input-text)]"
-              }`}
+              className={`select-field 
+                ${
+                  formData.unitType === ""
+                    ? "text-[var(--muted-text)]"
+                    : "text-[var(--input-text)]"
+                }`}
               id="unitType"
               name="unitType"
               value={formData.unitType}

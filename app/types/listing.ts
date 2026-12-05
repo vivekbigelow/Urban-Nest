@@ -1,16 +1,18 @@
+import { Proposal } from "../proposal/proposal-data";
+
 export type Listing = {
   id: string;
   userId: string;
   created_at: string;
   monthlyRentPrice: number;
-  leaseTitle: string;
-  leaseDescription: string;
+  listingTitle: string;
+  listingDescription: string;
   subleaseDurationMonths: number | null;
   isIndefinite: boolean;
   unitType: string;
   livingSpaceType: string;
   additionalRoomCount: number;
-  subleaseRoomCount: number;
+  listingRoomCount: number;
   tenantCount: number;
   bathRoomCount: number;
   street: string;
@@ -23,17 +25,19 @@ export type Listing = {
   washerDryer: boolean;
   cookingSpace: boolean;
   imageRefs: string[];
+  listingStatus: ListingStatus;
+  proposal: Proposal | null;
 };
 
 export type ListingFormData = {
-  leaseTitle: string;
-  leaseDescription: string;
+  listingTitle: string;
+  listingDescription: string;
   unitType: string;
   livingSpaceType: string;
   subleaseDurationMonths: string;
   isIndefinite: boolean;
   monthlyRentPrice: string;
-  subleaseRoomCount: string;
+  listingRoomCount: string;
   additionalRoomCount: string;
   tenantCount: string;
   bathRoomCount: string;
@@ -46,3 +50,14 @@ export type ListingFormData = {
     cookingSpace: boolean;
   };
 };
+
+export enum ListingStatus {
+  AVAILABLE = "Available",
+  UNAVAILABLE = "Unavailable",
+  PURCHASED = "Purchased",
+}
+
+export enum ListingAssociation {
+  ListingCreator = "Listing Creator",
+  ListingBuyer = "Listing Buyer",
+}

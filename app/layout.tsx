@@ -3,7 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import Header from "@/app/components/Header";
 import Footer from "@/app/components/Footer";
-import { AuthProvider } from "./providers/useAuthProvider"
+import { AuthProvider } from "./providers/useAuthProvider";
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
@@ -20,9 +20,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <div className="min-h-dvh text-zinc-950">
           <AuthProvider>
-            <div className="mx-auto flex min-h-dvh w-full max-w[1100px] flex-col border-x border-zinc-300">
+            <div className="app-shell mx-auto flex min-h-dvh w-full max-w-[1100px] flex-col border-x border-zinc-300">
               <Header />
-              <main className="px-4 py-8">{children}</main>
+              <main className="app-content px-4 py-8">{children}</main>
             </div>
             <Footer />
           </AuthProvider>
