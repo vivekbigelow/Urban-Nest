@@ -2,12 +2,41 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
+import useAuthProvider from "@/app/providers/useAuthProvider";
 
 export default function Header() {
   const pathname = usePathname();
 
   const isAuthPage = pathname === "/signup" || pathname === "/login";
   const isProposalDetailPage = pathname.startsWith("/proposal/");
+
+  const router = useRouter();
+
+  const {
+    state: { user, isAuthenticated },
+    dispatch,
+  } = useAuthProvider();
+
+  async function handleLogout() {
+    try {
+      const response = await fetch("/api/logout", {
+        method: "POST",
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        throw new Error("Logout failed");
+      }
+
+      dispatch({ type: "logout" });
+
+      router.replace("/login");
+      router.refresh();
+    } catch (error) {
+      console.error(error);
+    }
+  }
 
   return (
     <header
@@ -55,6 +84,12 @@ export default function Header() {
         <nav className="flex items-center gap-4 text-sm font-medium">
           <Link href="/listings">Listings</Link>
           <Link href="/subleases">Your Subleases</Link>
+          <Link href="/proposal">Your Proposals</Link>
+          {isAuthenticated && (
+            <button onClick={handleLogout} className="primary-button">
+              Logout
+            </button>
+          )}
         </nav>
       ) : null}
     </header>
