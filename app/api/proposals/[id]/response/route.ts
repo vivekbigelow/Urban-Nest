@@ -1,142 +1,138 @@
-
-'use server'
-
 import { prisma } from "@/backend/lib/prisma";
 import { NextResponse, NextRequest } from "next/server";
-import { ProposalStatus, ProposalAction } from "../../../../../generated/prisma/enums"
+import {
+  ProposalStatus,
+  ProposalAction,
+} from "../../../../../generated/prisma/enums";
 import { cookies } from "next/headers";
-import { sessionMap } from "../../../../../backend/lib/auth"
-import { buildErrorReponse, buildGenericSuccesResponse } from "../../../../../backend/lib/helpers"
+import { sessionMap } from "../../../../../backend/lib/auth";
+import {
+  buildErrorReponse,
+  buildGenericSuccesResponse,
+} from "../../../../../backend/lib/helpers";
 
+import { FAILED_QUERY_RESPONSE_BASE } from "../../../../types/globalTypes";
+import * as z from "zod";
 
-import { FAILED_QUERY_RESPONSE_BASE } from "../../../../types/globalTypes"
-import * as z from "zod"
-
-type IProposalSellerReponse = {
-    proposalId: string,
-    proposalResponse: ProposalStatus,
-}
+type RouteContext = {
+  params: Promise<{ id: string }>;
+};
 
 const reqFormat = z.object({
-    proposalId: z.uuid({
-        error: (issue) => {
-            if (issue === undefined) {
-                return "Invalid Proposal Id"
-            }
+  proposalResponse: z.enum(
+    [ProposalStatus.REJECTED, ProposalStatus.CONDITIONAL_APPROVAL],
+    {
+      error: "Invalid Proposal Status Entry",
+    },
+  ),
+});
 
-            if (issue.code === "invalid_format" || issue.code === "invalid_type") {
-                return "Invalid Proposal Id Entry"
-            }
-        },
-        abort: true
-    }),
-    proposalResponse: z.enum([ProposalStatus.REJECTED, ProposalStatus.CONDITIONAL_APPROVAL], {
-        error: (issue) => {
+export async function PATCH(req: NextRequest, { params }: RouteContext) {
+  try {
+    // Retrieve proposal ID from URL
+    const { id } = await params;
 
-            if (issue.code === "invalid_value") {
-                return "Invalid Proposal Status Entry"
-            }
+    // Authenticate user
+    const cookiesStore = await cookies();
+    const sessionId = cookiesStore.get("sessionId")?.value;
 
-        },
-    }),
-    userId: z.uuid({
-        error: (issue) => {
-            if (issue === undefined) {
-                return "Invalid user Id"
-            }
+    if (!sessionId) {
+      return buildErrorReponse({
+        statusCode: 401,
+        errorMessage: "Unauthorized: No Session Id",
+      });
+    }
 
-            if (issue.code === "invalid_format" || issue.code === "invalid_type") {
-                return "Invalid user id entry";
-            }
-        },
-        abort: true,
-    })
-}).superRefine(async (data, ctx) => {
+    const userId = sessionMap.get(sessionId);
 
-    const { proposalId, userId } = data
-    const proposal = await prisma.proposal.findUnique({ where: { id: proposalId } })
+    if (!userId) {
+      return buildErrorReponse({
+        statusCode: 401,
+        errorMessage: "Unauthorized: Invalid Session",
+      });
+    }
+
+    // Validate request body
+    const body = await req.json();
+    const reqValidation = reqFormat.safeParse(body);
+
+    if (!reqValidation.success) {
+      return buildErrorReponse({
+        statusCode: 400,
+        errorMessage:
+          reqValidation.error.issues[0]?.message ?? "Invalid Proposal Response",
+      });
+    }
+
+    const { proposalResponse } = reqValidation.data;
+
+    // Retrieve proposal
+    const proposal = await prisma.proposal.findUnique({
+      where: { id },
+    });
 
     if (!proposal) {
-        ctx.addIssue({
-            code: "custom",
-            path: ['proposalId'],
-            message: `Proposal with id : ${proposalId} not found`,
-            params: { statusCode: 404 },
-            abort: true,
-        })
+      return buildErrorReponse({
+        statusCode: 404,
+        errorMessage: `Proposal with id: ${id} not found`,
+      });
     }
 
-    if (proposal?.sellerId !== userId) {
-        ctx.addIssue({
-            code: "custom",
-            path: ['proposalId'],
-            message: "Invalid Action: Non Listing owners cannot conditionally approve or reject proposals",
-            params: { statusCode: 401 },
-            abort: true
-        })
+    // Verify seller authorization
+    if (proposal.sellerId !== userId) {
+      return buildErrorReponse({
+        statusCode: 403,
+        errorMessage: "Only listing owners can respond to proposals.",
+      });
     }
-})
-export async function PATCH(req: NextRequest) {
-    try {
-        const body: IProposalSellerReponse = await req.json()
 
-        const { proposalId, proposalResponse } = body
-        const cookiesStore = await cookies()
-        const { value: sessionId } = cookiesStore.get("sessionId") ?? {}
+    // Verify proposal can receive a response
+    if (proposal.proposalStatus !== ProposalStatus.PROPOSAL_SENT) {
+      return buildErrorReponse({
+        statusCode: 409,
+        errorMessage: "This proposal has already received a response.",
+      });
+    }
 
-        if (!sessionId) {
-            return buildErrorReponse({ statusCode: 401, errorMessage: "Unauthorized: No Session Id" });
-        }
+    const currentDate = new Date();
 
-        const userId = sessionMap.get(sessionId);
-
-        if (!userId) {
-            return buildErrorReponse({ statusCode: 401, errorMessage: "Unauthorized:  No Session Id" });
-        }
-
-
-        const reqValidation = await reqFormat.safeParseAsync({ proposalId, userId, proposalResponse });
-
-        const issue = reqValidation.error?.issues.at(0);
-
-        const statusCode = issue?.code === "custom" ? issue.params?.statusCode : 400;
-        const message = reqValidation.error?.issues.at(0)?.message ?? "Failed To Record Proposal Response"
-        if (!reqValidation.success) {
-            return buildErrorReponse({ statusCode: statusCode, errorMessage: message });
-        }
-        const proposal = await prisma.proposal.findUnique({ where: { id: proposalId } })
-        const currentDate = new Date();
-        await prisma.proposal.update({
-            where: {
-                id: proposal?.id
+    // Update proposal
+    const updatedProposal = await prisma.proposal.update({
+      where: { id },
+      data:
+        proposalResponse === ProposalStatus.CONDITIONAL_APPROVAL
+          ? {
+              proposalStatus: proposalResponse,
+              sellerResponseDate: currentDate,
+              proposalAction: ProposalAction.PAYMENT_NEEDED,
+              conditionalApprovalDate: currentDate,
+            }
+          : {
+              proposalStatus: proposalResponse,
+              sellerResponseDate: currentDate,
+              conditionalApprovalDate: null,
+              proposalAction: null,
             },
-            data: proposalResponse === ProposalStatus.CONDITIONAL_APPROVAL ?
-                {
-                    proposalStatus: proposalResponse,
-                    sellerResponseDate: currentDate,
-                    proposalAction: ProposalAction.PAYMENT_NEEDED,
-                    conditionalApprovalDate: currentDate
-                } : {
-                    proposalStatus: proposalResponse,
-                    sellerResponseDate: currentDate,
-                    conditionalApprovalDate: null,
-                    proposalAction: null
+    });
 
-                }
-        })
+    return buildGenericSuccesResponse({
+      statusCode: 200,
+      data: {
+        entityId: updatedProposal.id,
+      },
+    });
+  } catch (error) {
+    console.error(error, "Failed To Update Proposal Response");
 
-        return buildGenericSuccesResponse({ statusCode: 201, data: { entityId: proposal!.id } });
-    }
-
-    catch (error) {
-        console.log(error, "Failed To Update Proposal Reponse")
-        return NextResponse.json({
-            ...FAILED_QUERY_RESPONSE_BASE,
-            statusCode: 500,
-            errorMessage: "Failed To Create Proposal"
-        }, {
-            status: 500
-        })
-    }
-
+    return NextResponse.json(
+      {
+        ...FAILED_QUERY_RESPONSE_BASE,
+        statusCode: 500,
+        errorMessage: "Failed To Update Proposal",
+      },
+      {
+        status: 500,
+      },
+    );
+  }
 }

@@ -1,3 +1,5 @@
+import { Listing } from "../types/listing";
+
 export type ProposalListing = {
   id: string;
   ownerId: string;
@@ -12,15 +14,33 @@ export type Proposal = {
   senderId: string;
   sellerId: string;
   listingId: string;
-  proposedMonthlyAmount: number;
+  proposalAmount: number;
   moveInDate: string;
   moveOutDate: string;
-  status: string;
-  action: string | null;
-  sentAt: string;
-  conditionalApprovalDate?: string;
-  sellerResponseDate?: string;
+  proposalStatus:
+    | "PROPOSAL_SENT"
+    | "CONDITIONAL_APPROVAL"
+    | "REJECTED"
+    | "PAYMENT_FAILED"
+    | "ACCEPTED";
+  proposalAction: "PENDING_SELLER_RESPONSE" | "PAYMENT_NEEDED" | null;
+  createDatetime: string;
+  conditionalApprovalDate?: string | null;
+  sellerResponseDate?: string | null;
+  proposalAcceptDate?: string | null;
+  listing: Listing;
+  seller: { firstName: string; lastName: string };
+  sender: { firstName: string; lastName: string };
 };
+
+export function formatString(value: string | undefined): string | undefined {
+  if (value) {
+    return value
+      .split("_")
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(" ");
+  }
+}
 
 export const mockProposalListings: Record<string, ProposalListing> = {
   privateRoom: {

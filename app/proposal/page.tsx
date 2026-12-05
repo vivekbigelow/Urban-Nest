@@ -1,13 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  mockProposalListings,
-  mockProposals,
-  type Proposal,
-  type ProposalListing,
-} from "./proposal-data";
+import useAuthProvider from "../providers/useAuthProvider";
+import { type Proposal } from "./proposal-data";
+import { useRouter } from "next/navigation";
+import { Listing } from "../types/listing";
 
 const formatDate = (value: string) =>
   new Date(`${value.slice(0, 10)}T12:00:00`).toLocaleDateString("en-US", {
@@ -16,22 +14,67 @@ const formatDate = (value: string) =>
     year: "numeric",
   });
 
+function formatString(value: string): string {
+  return value
+    .split("_")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(" ");
+}
+
 export default function ProposalPage() {
-  const currentUserId = "usr_alex"; // Replace with the signed-in user's ID
+  const router = useRouter();
 
-  const sent = mockProposals.filter(
-    (proposal) => proposal.senderId === currentUserId
-  );
+  const {
+    state: { user, isAuthenticated, isLoading },
+  } = useAuthProvider();
 
-  const received = mockProposals.filter(
-    (proposal) => proposal.sellerId === currentUserId
-  );
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      router.replace("/login");
+    }
+  }, [isAuthenticated, isLoading, router]);
+
+  const [proposals, setProposals] = useState<{
+    sentProposals: Proposal[];
+    receivedProposals: Proposal[];
+  }>({
+    sentProposals: [],
+    receivedProposals: [],
+  });
+  const [loading, setLoading] = useState(true);
 
   const [activeTab, setActiveTab] = useState<"sent" | "received">(
-    sent.length === 0 && received.length > 0 ? "received" : "sent"
+    proposals.sentProposals.length === 0 &&
+      proposals.receivedProposals.length > 0
+      ? "received"
+      : "sent",
   );
 
-  const visibleProposals = activeTab === "sent" ? sent : received;
+  useEffect(() => {
+    async function fetchProposals() {
+      try {
+        const response = await fetch("/api/User/proposals");
+        if (!response.ok) {
+          throw new Error("Failed to fetch proposals.");
+        }
+        const { data } = await response.json();
+        setProposals(data);
+      } catch (error) {
+        console.error(error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchProposals();
+  }, [user]);
+
+  if (isLoading) {
+    return <div>Loading...</div>;
+  }
+
+  if (loading) {
+    return <p>Loading your proposals...</p>;
+  }
 
   return (
     <main className="proposals-header">
@@ -47,7 +90,7 @@ export default function ProposalPage() {
           className={`proposal-tab ${activeTab === "sent" ? "is-active" : ""}`}
           onClick={() => setActiveTab("sent")}
         >
-          Sent · {sent.length}
+          Sent · {proposals.sentProposals.length}
         </button>
 
         <button
@@ -57,34 +100,32 @@ export default function ProposalPage() {
           }`}
           onClick={() => setActiveTab("received")}
         >
-          Received · {received.length}
+          Received · {proposals.receivedProposals.length}
         </button>
       </div>
 
       <div className="proposal-list">
-        {visibleProposals.length === 0 ? (
+        {(activeTab === "sent"
+          ? proposals.sentProposals
+          : proposals.receivedProposals
+        ).length === 0 ? (
           <p>
             {activeTab === "sent"
               ? "You have no sent proposals yet."
               : "You have no received proposals yet."}
           </p>
         ) : (
-          visibleProposals.map((proposal) => {
-            const listing = Object.values(mockProposalListings).find(
-              (item) => item.id === proposal.listingId
-            );
-
-            if (!listing) return null;
-
-            return (
-              <ProposalCard
-                key={proposal.id}
-                proposal={proposal}
-                listing={listing}
-                role={activeTab === "sent" ? "Buyer" : "Seller"}
-              />
-            );
-          })
+          (activeTab === "sent"
+            ? proposals.sentProposals
+            : proposals.receivedProposals
+          ).map((proposal) => (
+            <ProposalCard
+              key={proposal.id}
+              proposal={proposal}
+              listing={proposal.listing}
+              role={activeTab === "sent" ? "Buyer" : "Seller"}
+            />
+          ))
         )}
       </div>
     </main>
@@ -93,7 +134,7 @@ export default function ProposalPage() {
 
 type ProposalCardProps = {
   proposal: Proposal;
-  listing: ProposalListing;
+  listing: Listing;
   role: "Buyer" | "Seller";
 };
 
@@ -102,22 +143,23 @@ function ProposalCard({ proposal, listing, role }: ProposalCardProps) {
     <article className="proposal-card">
       <img
         className="proposal-card-image"
-        src={listing.imageUrl}
-        alt={listing.title}
+        src={listing.imageRefs[0]}
+        alt={listing.listingTitle}
       />
 
       <div className="proposal-card-content">
         <div className="proposal-card-top">
           <span className="proposal-status">
-            <span aria-hidden="true">◷</span> {proposal.status}
+            <span aria-hidden="true">◷</span>{" "}
+            {formatString(proposal.proposalStatus)}
           </span>
           <span className="proposal-role">Your role: {role}</span>
         </div>
 
-        <h2 className="proposal-card-title">{listing.title}</h2>
+        <h2 className="proposal-card-title">{listing.listingTitle}</h2>
 
         <p className="proposal-rent">
-          ${proposal.proposedMonthlyAmount.toLocaleString()}{" "}
+          ${proposal.proposalAmount.toLocaleString()}{" "}
           <span>USD / month · proposed</span>
         </p>
 
@@ -133,7 +175,9 @@ function ProposalCard({ proposal, listing, role }: ProposalCardProps) {
         </div>
 
         <div className="proposal-card-bottom">
-          <p>{proposal.action ?? proposal.status}</p>
+          <p>
+            {formatString(proposal.proposalAction ?? proposal.proposalStatus)}
+          </p>
           <Link
             href={`/proposal/${proposal.id}`}
             className="view-proposal-button"
