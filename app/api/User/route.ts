@@ -2,6 +2,9 @@ import { prisma } from "@/backend/lib/prisma";
 import { z } from "zod";
 import { hashPassword } from "@/backend/lib/auth";
 import { NextResponse, NextRequest } from "next/server";
+import { cookies } from "next/headers";
+import { sessionMap } from "@/backend/lib/auth";
+import { FAILED_QUERY_RESPONSE_BASE } from "@/app/types/globalTypes";
 const createUserSchema = z.object({
   firstName: z
     .string()
@@ -32,6 +35,21 @@ const createUserSchema = z.object({
 
 export async function POST(request: NextRequest) {
   try {
+    // Check whether the requester is already authenticated.
+    const cookieStore = await cookies();
+    const sessionId = cookieStore.get("sessionId")?.value;
+
+    if (sessionId && sessionMap.has(sessionId)) {
+      return NextResponse.json(
+        {
+          ...FAILED_QUERY_RESPONSE_BASE,
+          statusCode: 403,
+          errorMessage: "You are already logged in.",
+        },
+        { status: 403 },
+      );
+    }
+
     const body = await request.json();
 
     const validationResult = createUserSchema.safeParse(body);
