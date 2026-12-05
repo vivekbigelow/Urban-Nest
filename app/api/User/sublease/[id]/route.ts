@@ -57,10 +57,6 @@ const reqFormat = z
     }
   });
 
-type ISubleaseRequest = {
-  subleaseId: string;
-};
-
 interface SubleaseResponse extends Sublease {
   association: "Buyer" | "Seller";
 }
