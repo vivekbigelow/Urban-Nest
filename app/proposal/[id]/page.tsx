@@ -2,7 +2,6 @@
 import { useParams } from "next/navigation";
 import { formatString, Proposal } from "../proposal-data";
 import { Listing } from "../../types/listing";
-import { ProposalDetailsScreen } from "../proposal-details";
 import { ProposalStatus } from "@/generated/prisma/enums";
 import useAuthProvider from "../../providers/useAuthProvider";
 import { useRouter } from "next/navigation";
