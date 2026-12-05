@@ -1,3 +1,5 @@
+import { Proposal } from "../proposal/proposal-data";
+
 export type Listing = {
   id: string;
   userId: string;
@@ -23,6 +25,8 @@ export type Listing = {
   washerDryer: boolean;
   cookingSpace: boolean;
   imageRefs: string[];
+  listingStatus: ListingStatus;
+  proposal: Proposal | null;
 };
 
 export type ListingFormData = {
@@ -47,14 +51,13 @@ export type ListingFormData = {
   };
 };
 
-
 export enum ListingStatus {
   AVAILABLE = "Available",
   UNAVAILABLE = "Unavailable",
-  PURCHASED = "Purchased"
+  PURCHASED = "Purchased",
 }
 
 export enum ListingAssociation {
   ListingCreator = "Listing Creator",
-  ListingBuyer = "Listing Buyer"
+  ListingBuyer = "Listing Buyer",
 }
