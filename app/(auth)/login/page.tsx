@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { IQueryResponse } from "../../types/globalTypes";
 import FormSection from "@/app/components/FormSection";
+import { IAuthUserResponse } from "@/app/types/userTypes";
+import Link from "next/link";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -17,7 +19,7 @@ export default function LoginPage() {
     setMessage("");
     setIsSubmitting(true);
     try {
-      const response = await fetch("api/login", {
+      const response = await fetch("/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ usernameOrEmail, password }),
@@ -28,7 +30,22 @@ export default function LoginPage() {
       if (!response.ok || data.error) {
         throw new Error(data.errorMessage || "Login Failed");
       }
-      router.push("/");
+
+      // Verify that the session cookie works
+      const authResponse = await fetch("/api/me", {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+      });
+
+      const authData: IAuthUserResponse = await authResponse.json();
+
+      if (!authResponse.ok || authData.error) {
+        throw new Error("Login succeeded, but session verification failed.");
+      }
+
+      router.replace("/");
+      router.refresh();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Login failed");
     } finally {
@@ -81,6 +98,13 @@ export default function LoginPage() {
             {message && <p>{message}</p>}
           </FormSection>
         </form>
+        <span className="p-2">
+          Don&apos;t have an account?
+          <Link href="/signup" className="text-[var(--primary)]">
+            {" "}
+            Signup
+          </Link>
+        </span>
       </div>
     </div>
   );
