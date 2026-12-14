@@ -1,11 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { IQueryResponse } from "../../types/globalTypes";
 import FormSection from "@/app/components/FormSection";
 import { IAuthUserResponse } from "@/app/types/userTypes";
 import Link from "next/link";
+import useAuthProvider from "@/app/providers/useAuthProvider";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -13,6 +14,16 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const {
+    state: { user, isAuthenticated, isLoading },
+  } = useAuthProvider();
+
+  useEffect(() => {
+    if (!isLoading && isAuthenticated) {
+      router.replace("/");
+    }
+  }, [isAuthenticated, isLoading, router]);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -51,6 +62,10 @@ export default function LoginPage() {
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  if (isLoading) {
+    return <div>Loading...</div>;
   }
   return (
     <div className="flex flex-col gap-12 justify-self-center w-1/2 min-w-[500px]">
