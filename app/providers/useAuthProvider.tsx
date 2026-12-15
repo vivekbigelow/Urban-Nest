@@ -105,15 +105,20 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   React.useEffect(() => {
     const handleAuth = async () => {
-      const res = await getAuth();
-      const { data: authData } = res;
-      if (authData?.isAuthenticated) {
-        dispatch({ type: "updateAuth", payload: authData.isAuthenticated });
-        const userData = await getUser();
-        const { data } = userData;
-        if (data?.user) {
-          dispatch({ type: "updateUser", payload: data?.user });
+      try {
+        const res = await getAuth();
+        const { data: authData } = res;
+        if (authData?.isAuthenticated) {
+          dispatch({ type: "updateAuth", payload: authData.isAuthenticated });
+          const userData = await getUser();
+          const { data } = userData;
+          if (data?.user) {
+            dispatch({ type: "updateUser", payload: data?.user });
+          }
         }
+      } catch (error) {
+      } finally {
+        dispatch({ type: "finishLoading" });
       }
     };
     handleAuth();
