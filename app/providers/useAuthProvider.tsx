@@ -61,7 +61,7 @@ const initialUserState: IUserState = {
 const reducer = (current: IUserState, action: IAction): IUserState => {
   switch (action.type) {
     case "updateUser":
-      const res = { ...current, user: action.payload, isAuthenticated: true };
+      const res = { ...current, user: action.payload };
       return res;
 
     case "logout":
@@ -77,7 +77,6 @@ const reducer = (current: IUserState, action: IAction): IUserState => {
       return {
         ...current,
         isAuthenticated: action.payload,
-        user: action.payload ? current.user : undefined,
       };
     }
 
@@ -105,33 +104,19 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const isLoggedinAndReg = pathname !== "/login" && pathname !== "/register";
 
   React.useEffect(() => {
-    const controller = new AbortController();
-
     const handleAuth = async () => {
-      try {
-        const res = await getUser(controller.signal);
-        if (res.data?.user) {
-          dispatch({
-            type: "updateUser",
-            payload: res.data.user,
-          });
-        } else {
-          dispatch({ type: "logout" });
-        }
-      } catch (error) {
-        if (!controller.signal.aborted) {
-          console.error("Authentication check failed:", error);
-          dispatch({ type: "logout" });
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          dispatch({ type: "finishLoading" });
+      const res = await getAuth();
+      const { data: authData } = res;
+      if (authData?.isAuthenticated) {
+        dispatch({ type: "updateAuth", payload: authData.isAuthenticated });
+        const userData = await getUser();
+        const { data } = userData;
+        if (data?.user) {
+          dispatch({ type: "updateUser", payload: data?.user });
         }
       }
     };
-
     handleAuth();
-    //return () => controller.abort();
   }, [isLoggedinAndReg]);
 
   return (
