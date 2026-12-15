@@ -22,7 +22,7 @@ export async function GET() {
     if (!userId) {
       return buildErrorReponse({
         statusCode: 401,
-        errorMessage: "Unauthorized:  No Session Id",
+        errorMessage: "Unauthorized:  No User Id",
       });
     }
 
