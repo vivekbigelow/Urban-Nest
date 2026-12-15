@@ -1,7 +1,11 @@
 "use client";
 import React from "react";
 import { IUser, IAuthUserResponse } from "../types/userTypes";
-import { baseFetchOption, BASE_LOCAL_URL_PATH } from "../types/globalTypes";
+import {
+  baseFetchOption,
+  BASE_LOCAL_URL_PATH,
+  FAILED_QUERY_RESPONSE_BASE,
+} from "../types/globalTypes";
 import { usePathname } from "next/navigation";
 import { IAuthResponse } from "../types/authTypes";
 
@@ -27,27 +31,43 @@ type IAction =
   | { type: "updateAuth"; payload: boolean }
   | { type: "finishLoading" };
 
-const getUser = async (signal?: AbortSignal): Promise<IAuthUserResponse> => {
-  const res = await fetch(`${BASE_LOCAL_URL_PATH}/api/me`, {
-    method: "GET",
-    ...baseFetchOption,
-    credentials: "include",
-    cache: "no-store",
-    signal,
-  });
+const getUser = async (): Promise<IAuthUserResponse> => {
+  try {
+    const res = await fetch(`${BASE_LOCAL_URL_PATH}/api/me`, {
+      method: "GET",
+      ...baseFetchOption,
+      credentials: "include",
+      cache: "no-store",
+    });
 
-  return await res.json();
+    return await res.json();
+  } catch (error) {
+    return {
+      ...FAILED_QUERY_RESPONSE_BASE,
+      errorMessage: "Internal Server Error",
+      statusCode: 500,
+    };
+  }
 };
 
 const getAuth = async (): Promise<IAuthResponse> => {
-  const res = await fetch(`${BASE_LOCAL_URL_PATH}/api/auth`, {
-    method: "GET",
-    ...baseFetchOption,
-  });
+  try {
+    const res = await fetch(`${BASE_LOCAL_URL_PATH}/api/auth`, {
+      method: "GET",
+      ...baseFetchOption,
+    });
 
-  const data: IAuthResponse = await res.json();
+    const data: IAuthResponse = await res.json();
 
-  return data;
+    return data;
+  } catch (error) {
+    return {
+      ...FAILED_QUERY_RESPONSE_BASE,
+      errorMessage: "Internal Server Error",
+      statusCode: 500,
+      data: { isAuthenticated: false },
+    };
+  }
 };
 
 const initialUserState: IUserState = {

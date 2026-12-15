@@ -23,6 +23,8 @@ export default function SubleasesPage() {
   const [role, setRole] = useState("buyer");
   const [status, setStatus] = useState("active");
 
+  const isUserDefined = user !== undefined;
+
   useEffect(() => {
     async function fetchSubleases() {
       try {
@@ -38,8 +40,9 @@ export default function SubleasesPage() {
         setLoading(false);
       }
     }
-
-    fetchSubleases();
+    if (user?.id) {
+      fetchSubleases();
+    }
   }, [user]);
 
   const filteredSubleases = subleases.filter((sublease) => {
