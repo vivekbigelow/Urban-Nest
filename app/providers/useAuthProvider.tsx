@@ -49,9 +49,12 @@ const getAuth = async (): Promise<IAuthResponse> => {
 
   return data;
 };
+
 const initialUserState: IUserState = {
   user: undefined,
-  isAuthenticated: false,
+  isAuthenticated: isReload
+    ? ((await getAuth()).data?.isAuthenticated ?? false)
+    : false,
   isLoading: true,
 };
 
