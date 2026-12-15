@@ -129,7 +129,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
     handleAuth();
     //return () => controller.abort();
-  }, [pathname, isLoggedinAndReg]);
+  }, [isLoggedinAndReg]);
 
   return (
     <AuthContext.Provider value={{ state, dispatch }}>
